@@ -1,6 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { Upload, Image as ImageIcon, Check, RefreshCw, Sparkles } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
+import patongkoImg from '../assets/images/patongko_crispy_1792924696894.jpg';
+import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
+import freshmilkImg from '../assets/images/freshmilk_cup_1792924697554.jpg';
+import gingerImg from '../assets/images/ginger_tea_tofu_1792924697834.jpg';
+import toastImg from '../assets/images/toast_sweet_thai_1792924698365.jpg';
 
 interface ImageUploaderProps {
   lang: Language;
@@ -14,16 +19,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ lang, currentValue
   const fileInputRef = useRef<HTMLInputElement>(null);
   const t = translations[lang];
 
-  // Beautiful curated presets for easy admin selection
+  // Curated local bundled presets for reliable admin selection
   const presets = [
     { name: "Chiang Mai Bag", url: "/images/chiangmai-bag.png" },
     { name: "Patongko & Soy", url: "/images/patongko-soy.png" },
     { name: "Tao Tung Dessert", url: "/images/tao-tung.png" },
-    { name: "Soy Milk Hot", url: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&q=80&w=400" },
-    { name: "Fresh Milk", url: "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&q=80&w=400" },
-    { name: "Ginger Water", url: "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&q=80&w=400" },
-    { name: "Pandan Custard", url: "https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?auto=format&fit=crop&q=80&w=400" },
-    { name: "Steamed Bread", url: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80&w=400" }
+    { name: "Crispy Patongko", url: patongkoImg },
+    { name: "Soy Milk Glass", url: soymilkImg },
+    { name: "Fresh Milk", url: freshmilkImg },
+    { name: "Ginger Tofu", url: gingerImg },
+    { name: "Charcoal Toast", url: toastImg }
   ];
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

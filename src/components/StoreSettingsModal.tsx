@@ -186,7 +186,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     ...prev,
                     promptpay: { ...prev.promptpay, accountName: e.target.value }
                   }))}
-                  placeholder="จิ๊กโก๋ สะบัดน้ำมัน สาขาช้างเผือก"
+                  placeholder="น้ำเต้าหู้หายยา วัวลาย ซอย 2 (Haiya Soy Milk)"
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-rose-500/20"
                 />
               </div>
@@ -284,7 +284,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     ...prev,
                     social: { ...prev.social, facebookUrl: e.target.value }
                   }))}
-                  placeholder="https://facebook.com/jikkosabatnamman"
+                  placeholder="https://facebook.com/haiyasoymilk"
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                 />
               </div>
@@ -303,7 +303,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, instagramUrl: e.target.value }
                     }))}
-                    placeholder="https://instagram.com/jikkosabatnamman"
+                    placeholder="https://instagram.com/haiyasoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                   <input
@@ -313,7 +313,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, instagramHandle: e.target.value }
                     }))}
-                    placeholder="@jikkosabatnamman"
+                    placeholder="@haiyasoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                 </div>
@@ -333,7 +333,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, lineId: e.target.value }
                     }))}
-                    placeholder="@jikkosabat"
+                    placeholder="@haiyasoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                   <input
@@ -343,7 +343,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, lineUrl: e.target.value }
                     }))}
-                    placeholder="https://line.me/ti/p/@jikkosabat"
+                    placeholder="https://line.me/ti/p/@haiyasoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                 </div>
@@ -362,7 +362,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     ...prev,
                     social: { ...prev.social, tiktokUrl: e.target.value }
                   }))}
-                  placeholder="https://tiktok.com/@jikkosabatnamman"
+                  placeholder="https://tiktok.com/@haiyasoymilk"
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                 />
               </div>

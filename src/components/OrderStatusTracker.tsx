@@ -529,67 +529,120 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
         </div>
       </div>
 
-      {/* LIVE VISUAL COUNTDOWN TIMER FOR 'PREPARING' STATUS */}
-      {currentStatus === 'preparing' && !isFinished && (
-        <div className="mt-4 p-4 bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-rose-500/10 dark:from-amber-950/40 dark:via-slate-900 dark:to-rose-950/30 rounded-2xl border-2 border-amber-400/40 dark:border-amber-500/30 shadow-md space-y-3 relative overflow-hidden">
-          {/* Subtle Ambient Pulse Light */}
-          <div className="absolute -top-12 -right-12 w-32 h-32 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
+      {/* LIVE VISUAL COUNTDOWN TIMER FOR BOTH 'PENDING' AND 'PREPARING' STATUSES */}
+      {(currentStatus === 'pending' || currentStatus === 'preparing') && !isFinished && (
+        <div
+          className={`mt-4 p-4 rounded-2xl border-2 shadow-md space-y-3 relative overflow-hidden ${
+            currentStatus === 'preparing'
+              ? 'bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-rose-500/10 dark:from-amber-950/40 dark:via-slate-900 dark:to-rose-950/30 border-amber-400/40 dark:border-amber-500/30'
+              : 'bg-gradient-to-br from-rose-500/10 via-indigo-500/5 to-slate-500/5 dark:from-rose-950/35 dark:via-slate-900 dark:to-indigo-950/30 border-rose-300/50 dark:border-rose-500/30'
+          }`}
+        >
+          {/* Subtle Ambient Glow */}
+          <div
+            className={`absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none ${
+              currentStatus === 'preparing' ? 'bg-amber-400/10' : 'bg-rose-400/10'
+            }`}
+          />
 
           {/* Header of Countdown Box */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl">
-                <Flame className="w-4 h-4 animate-bounce text-amber-500" />
+              <div
+                className={`p-1.5 rounded-xl ${
+                  currentStatus === 'preparing'
+                    ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
+                    : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {currentStatus === 'preparing' ? (
+                  <Flame className="w-4 h-4 text-amber-500" />
+                ) : (
+                  <Clock className="w-4 h-4 text-rose-500" />
+                )}
               </div>
               <div>
                 <span className="font-black text-xs text-slate-800 dark:text-white flex items-center gap-1.5">
-                  <span>{lang === 'th' ? 'ครัวกำลังปรุงสดใหม่' : 'Live Kitchen Preparation'}</span>
-                  <span className="text-[9px] bg-amber-500 text-white font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider animate-pulse">
-                    Live
+                  <span>
+                    {currentStatus === 'preparing'
+                      ? lang === 'th' ? 'ครัวกำลังปรุงสดใหม่' : 'Live Kitchen Preparation'
+                      : lang === 'th' ? 'รับคิวออเดอร์แล้ว · รอยืนยัน' : 'Order Queued · Awaiting Confirmation'}
                   </span>
                 </span>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                  {lang === 'th' 
-                    ? `เวลามาตรฐานร้าน ~${estimatedAverageMinutes} นาที · พร้อมรับประมาณ ${formattedEstimatedReadyTime} น.` 
+                  {lang === 'th'
+                    ? `เวลามาตรฐานร้าน ~${estimatedAverageMinutes} นาที · พร้อมรับประมาณ ${formattedEstimatedReadyTime} น.`
                     : `Store avg ${estimatedAverageMinutes} min fulfillment · Est. ready by ${formattedEstimatedReadyTime}`}
                 </p>
               </div>
             </div>
 
-            {/* Total items badge */}
-            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+            {/* Total items count */}
+            <span
+              className={`text-[10px] font-bold tabular-nums whitespace-nowrap ${
+                currentStatus === 'preparing'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-rose-700 dark:text-rose-300'
+              }`}
+            >
               {totalItemCount} {lang === 'th' ? 'รายการ' : 'items'}
             </span>
           </div>
 
           {/* Digital Timer Clock Display */}
-          <div className="p-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl border border-amber-200/50 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div
+            className={`p-3 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              currentStatus === 'preparing'
+                ? 'border-amber-200/50 dark:border-amber-800/50'
+                : 'border-rose-200/50 dark:border-rose-800/50'
+            }`}
+          >
             <div className="flex items-center gap-3">
-              <div className="font-mono text-3xl sm:text-4xl font-black text-amber-600 dark:text-amber-400 tracking-wider flex items-center bg-amber-50/90 dark:bg-amber-950/60 px-3 py-1 rounded-xl border border-amber-300/40">
+              <div
+                className={`font-mono text-3xl sm:text-4xl font-black tracking-wider flex items-center px-3 py-1 rounded-xl border ${
+                  currentStatus === 'preparing'
+                    ? 'text-amber-600 dark:text-amber-400 bg-amber-50/90 dark:bg-amber-950/60 border-amber-300/40'
+                    : 'text-rose-600 dark:text-rose-400 bg-rose-50/90 dark:bg-rose-950/60 border-rose-300/40'
+                }`}
+              >
                 <span>{remainingMinutes.toString().padStart(2, '0')}</span>
-                <span className="animate-pulse mx-0.5 text-amber-500">:</span>
+                <span className={`mx-0.5 ${currentStatus === 'preparing' ? 'text-amber-500' : 'text-rose-500'}`}>:</span>
                 <span>{remainingSecs.toString().padStart(2, '0')}</span>
               </div>
               <div className="space-y-0.5">
-                <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 tracking-wider block">
-                  {remainingSeconds > 0 
-                    ? (lang === 'th' ? 'เวลารอโดยประมาณ (Estimated Wait)' : 'Estimated Wait Time') 
-                    : (lang === 'th' ? 'ใกล้พร้อมรับแล้ว!' : 'Almost Ready!')}
+                <span
+                  className={`text-[10px] font-black uppercase tracking-wider block ${
+                    currentStatus === 'preparing'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {remainingSeconds > 0
+                    ? currentStatus === 'preparing'
+                      ? lang === 'th' ? 'เวลารอโดยประมาณ (Estimated Wait)' : 'Estimated Wait Time'
+                      : lang === 'th' ? 'เวลานับถอยหลังก่อนพร้อมรับ (Est. Ready)' : 'Estimated Time to Ready'
+                    : lang === 'th' ? 'ใกล้พร้อมรับแล้ว!' : 'Almost Ready!'}
                 </span>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold tabular-nums">
                   {remainingSeconds > 0
-                    ? (lang === 'th' 
-                        ? `เหลืออีก ~${remainingMinutesCeil} นาที (${remainingMinutes} นาที ${remainingSecs} วิ) ก่อนพร้อมรับ` 
-                        : `${remainingMinutesCeil} min left until Ready (${remainingMinutes}m ${remainingSecs}s)`)
-                    : (lang === 'th' 
-                        ? 'กำลังจัดแพ็คใส่ภาชนะ พร้อมเสิร์ฟในไม่กี่วินาที...' 
-                        : 'Packaging order, ready for pickup in moments...')}
+                    ? lang === 'th'
+                      ? `เหลืออีก ~${remainingMinutesCeil} นาที (${remainingMinutes} นาที ${remainingSecs} วิ) ก่อนพร้อมรับ`
+                      : `${remainingMinutesCeil} min left until Ready (${remainingMinutes}m ${remainingSecs}s)`
+                    : currentStatus === 'preparing'
+                    ? lang === 'th' ? 'กำลังจัดแพ็คใส่ภาชนะ พร้อมเสิร์ฟในไม่กี่วินาที...' : 'Packaging order, ready for pickup in moments...'
+                    : lang === 'th' ? 'กำลังส่งต่อเข้าครัวปรุงสด...' : 'Routing directly to kitchen queue...'}
                 </p>
               </div>
             </div>
 
-            {/* Percentage completed badge */}
-            <div className="self-end sm:self-auto flex items-center gap-1.5 font-bold text-xs text-amber-600 dark:text-amber-400 tabular-nums">
+            {/* Percentage completed */}
+            <div
+              className={`self-end sm:self-auto flex items-center gap-1.5 font-bold text-xs tabular-nums ${
+                currentStatus === 'preparing'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }`}
+            >
               <Hourglass className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
               <span>{prepProgressPercent}%</span>
             </div>
@@ -597,27 +650,35 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
 
           {/* Smooth Animated Visual Progress Bar */}
           <div className="space-y-1.5">
-            <div className="w-full h-3.5 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-amber-200/50 dark:border-amber-900/50 shadow-inner">
-              <div 
+            <div
+              className={`w-full h-3.5 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border shadow-inner ${
+                currentStatus === 'preparing'
+                  ? 'border-amber-200/50 dark:border-amber-900/50'
+                  : 'border-rose-200/50 dark:border-rose-900/50'
+              }`}
+            >
+              <div
                 className="h-full rounded-full bg-gradient-to-r from-amber-400 via-rose-500 to-emerald-500 transition-all duration-1000 shadow-sm relative overflow-hidden animate-progress-flow"
                 style={{ width: `${prepProgressPercent}%` }}
               >
-                {/* Flowing animated stripes */}
                 <div className="absolute inset-0 animate-progress-stripes opacity-40 pointer-events-none" />
-                {/* Continuous Shimmer Light */}
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-progress-shimmer pointer-events-none" />
               </div>
             </div>
             <div className="flex justify-between text-[9px] font-bold text-slate-400 dark:text-slate-500">
-              <span>{lang === 'th' ? '1. เข้าคิวปรุง' : '1. Queued'}</span>
-              <span>{lang === 'th' ? '2. สะบัดน้ำมัน & ต้มสด' : '2. Cooking'}</span>
+              <span className={currentStatus === 'pending' ? 'text-rose-600 dark:text-rose-400 font-black' : ''}>
+                {lang === 'th' ? '1. เข้าคิวปรุง' : '1. Queued'}
+              </span>
+              <span className={currentStatus === 'preparing' ? 'text-amber-600 dark:text-amber-400 font-black' : ''}>
+                {lang === 'th' ? '2. สะบัดน้ำมัน & ต้มสด' : '2. Cooking'}
+              </span>
               <span>{lang === 'th' ? '3. บรรจุ & พร้อมรับ' : '3. Ready'}</span>
             </div>
           </div>
 
-          {/* DID YOU KNOW & SERVING SUGGESTION CARD (Tailored to items in order ONLY during 'preparing' status) */}
-          {activeTip && (
-            <div 
+          {/* DID YOU KNOW & SERVING SUGGESTION CARD (Strictly shown during 'preparing' status) */}
+          {currentStatus === 'preparing' && activeTip && (
+            <div
               onClick={handleNextTip}
               className="mt-3 p-3.5 rounded-2xl liquid-glass-card hover:border-amber-400/60 transition-all cursor-pointer group relative overflow-hidden"
             >
@@ -662,14 +723,10 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
           )}
 
           {/* Store Hours & Freshness guarantee */}
-          <div className="pt-2 border-t border-amber-200/40 dark:border-slate-800 flex items-center justify-between text-[10px]">
+          <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px]">
             <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
               <Store className="w-3.5 h-3.5 text-rose-500 flex-shrink-0" />
-              <span>
-                {storeStatus.isOpen
-                  ? (lang === 'th' ? storeStatus.messageTh : storeStatus.messageEn)
-                  : (lang === 'th' ? storeStatus.messageTh : storeStatus.messageEn)}
-              </span>
+              <span>{lang === 'th' ? storeStatus.messageTh : storeStatus.messageEn}</span>
             </div>
             <span className="font-extrabold text-[9px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-emerald-500" />
@@ -679,82 +736,32 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
         </div>
       )}
 
-      {/* DYNAMIC ESTIMATED COUNTDOWN PROGRESS BAR (For pending or ready status) */}
-      {currentStatus !== 'preparing' && !isFinished && (
-        <div className="mt-4 p-3.5 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl border border-rose-100/80 dark:border-rose-900/40 shadow-sm space-y-2.5">
+      {/* STORE PICKUP CARD (For 'ready' status) */}
+      {isReady && !isFinished && (
+        <div className="mt-4 p-3.5 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
-              <Hourglass className="w-3.5 h-3.5 text-amber-500 animate-spin" style={{ animationDuration: '4s' }} />
-              <span>
-                {isReady 
-                  ? (lang === 'th' ? 'อาหารปรุงเสร็จแล้ว พร้อมรับ!' : 'Order Ready for Pickup!')
-                  : (lang === 'th' ? 'เวลารอโดยประมาณ (Estimated Wait):' : 'Estimated Wait Time:')}
-              </span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <span>{lang === 'th' ? 'อาหารปรุงเสร็จแล้ว พร้อมรับ!' : 'Order Ready for Pickup!'}</span>
             </div>
-
-            <div className="font-mono font-black text-rose-500 text-xs sm:text-sm tabular-nums">
-              {isReady ? (
-                <span className="text-emerald-500 font-extrabold uppercase flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{lang === 'th' ? 'พร้อมรับแล้ว' : 'Ready Now'}</span>
-                </span>
-              ) : (
-                <span>
-                  {remainingMinutesCeil > 0 ? (
-                    <>
-                      ~{remainingMinutesCeil}{' '}
-                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                        {lang === 'th' ? `นาที (${remainingMinutes}:${remainingSecs.toString().padStart(2, '0')})` : `min left (${remainingMinutes}:${remainingSecs.toString().padStart(2, '0')})`}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-amber-500 text-[11px]">
-                      {lang === 'th' ? 'ใกล้พร้อมรับ...' : 'Due any moment'}
-                    </span>
-                  )}
-                </span>
-              )}
-            </div>
+            <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm uppercase flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{lang === 'th' ? 'พร้อมรับแล้ว' : 'Ready Now'}</span>
+            </span>
           </div>
 
-          {/* Visual Progress Bar with CSS animation */}
-          <div className="space-y-1">
-            <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/50 dark:border-slate-800">
-              <div 
-                className={`h-full rounded-full transition-all duration-1000 relative overflow-hidden ${
-                  isReady 
-                    ? 'bg-emerald-500' 
-                    : 'bg-gradient-to-r from-amber-400 via-rose-500 to-rose-600 animate-progress-flow'
-                }`}
-                style={{ width: `${prepProgressPercent}%` }}
-              >
-                {!isFinished && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-progress-shimmer pointer-events-none" />
-                )}
-              </div>
-            </div>
-            <div className="flex justify-between text-[9px] text-slate-400 font-medium">
-              <span>{lang === 'th' ? 'เริ่มปรุงสด' : 'Kitchen start'}</span>
-              <span>{prepProgressPercent}%</span>
-              <span>{lang === 'th' ? 'รับสินค้า' : 'Pickup ready'}</span>
-            </div>
-          </div>
-
-          {/* Store Hours Indicator */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
             <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
               <Store className="w-3.5 h-3.5 text-rose-500 flex-shrink-0" />
-              <span>
-                {storeStatus.isOpen
-                  ? (lang === 'th' ? storeStatus.messageTh : storeStatus.messageEn)
-                  : (lang === 'th' ? storeStatus.messageTh : storeStatus.messageEn)}
-              </span>
+              <span>{lang === 'th' ? storeStatus.messageTh : storeStatus.messageEn}</span>
             </div>
-            <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
-              storeStatus.isOpen
-                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-            }`}>
+            <span
+              className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
+                storeStatus.isOpen
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+              }`}
+            >
               {storeStatus.isOpen ? (lang === 'th' ? 'เปิดบริการ' : 'Open') : (lang === 'th' ? 'นอกเวลาทำการ' : 'Off-hours')}
             </span>
           </div>

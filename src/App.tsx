@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Home as HomeIcon, Coffee, ShoppingBag, MapPin, ShieldCheck, 
-  User, Sparkles, Phone, Check, Accessibility, 
+  User, Sparkles, Phone, Accessibility, 
   Heart, ArrowRight, LogIn, LogOut, Clock,
   Search, X, Camera, MessageSquare, Flame, Settings as SettingsIcon,
-  RotateCcw, Filter, Calendar, Download, Menu, FileSpreadsheet
+  RotateCcw, Filter, Calendar, Download, Menu, FileSpreadsheet,
+  Activity, Smartphone, AlertTriangle, Plus, ChefHat
 } from 'lucide-react';
 import { translations, Language } from './lib/translations';
 import { db } from './lib/firebaseMock';
@@ -19,9 +20,11 @@ import { SocialShare } from './components/SocialShare';
 import { OrderStatusTracker } from './components/OrderStatusTracker';
 import { HeroImageModal } from './components/HeroImageModal';
 import { OrderSpendingChart } from './components/OrderSpendingChart';
+import { OrderFrequencyChart } from './components/OrderFrequencyChart';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { LoyaltyPointsCard } from './components/LoyaltyPointsCard';
 import { BestSellersPage } from './components/BestSellersPage';
+import { RecipesSection } from './components/RecipesSection';
 import { OrderStatusToast, OrderStatusToastNotification } from './components/OrderStatusToast';
 import { StoreSettingsModal } from './components/StoreSettingsModal';
 import { OrderFeedbackCard } from './components/OrderFeedbackCard';
@@ -30,13 +33,18 @@ import { ProductCard } from './components/ProductCard';
 import { CategoryDropdown } from './components/CategoryDropdown';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
+import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
+import { getAgenticRecommendation } from './lib/smartAgent';
 
 function App() {
   // Localization & Theme states
   const [lang, setLang] = useState<Language>('th');
   const [isSimple, setIsSimple] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'recipes' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile'>('home');
+  const [highlightedProductId, setHighlightedProductId] = useState<string | null>(null);
+  const [profileTab, setProfileTab] = useState<'orders' | 'trends'>('orders');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const [hapticsEnabled, setHapticsState] = useState<boolean>(() => isHapticsEnabled());
   const [thumbReach, setThumbReach] = useState<'left' | 'center' | 'right'>(() => {
     try {
       const saved = localStorage.getItem('fs_thumb_reach');
@@ -47,6 +55,7 @@ function App() {
     return 'center';
   });
   const [csvSuccessAlert, setCsvSuccessAlert] = useState<boolean>(false);
+  const [stockNotice, setStockNotice] = useState<string | null>(null);
 
   // Auth & Database states
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -174,12 +183,49 @@ function App() {
   }, [isMobileNavOpen]);
 
   const handleThumbReachChange = (pos: 'left' | 'center' | 'right') => {
+    triggerHaptic('light');
     setThumbReach(pos);
     try {
       localStorage.setItem('fs_thumb_reach', pos);
     } catch {
       // ignore storage errors
     }
+  };
+
+  const handleToggleHaptics = () => {
+    const next = !hapticsEnabled;
+    setHapticsEnabled(next);
+    setHapticsState(next);
+    if (next) {
+      triggerHaptic('selection');
+    }
+  };
+
+  const showStockAlert = (msg: string) => {
+    triggerHaptic('warning');
+    setStockNotice(msg);
+    setTimeout(() => setStockNotice(null), 3500);
+  };
+
+  const selectTab = (tab: 'home' | 'menu' | 'recipes' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile') => {
+    triggerHaptic('light');
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBrowseCatalogProduct = (product: Product) => {
+    triggerHaptic('light');
+    setSearchQuery('');
+    setMenuFilter(product.category);
+    setActiveTab('menu');
+    setHighlightedProductId(product.id);
+    setTimeout(() => {
+      const el = document.getElementById(`product-card-${product.id}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+    setTimeout(() => {
+      setHighlightedProductId((prev) => (prev === product.id ? null : prev));
+    }, 2600);
   };
 
   // Fetch orders when user changes
@@ -216,6 +262,7 @@ function App() {
 
   const handleToggleFavorite = (productId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    triggerHaptic('light');
     setFavorites((prev) => {
       const isFav = prev.includes(productId);
       const next = isFav ? prev.filter((id) => id !== productId) : [...prev, productId];
@@ -297,32 +344,64 @@ function App() {
     setActiveTab('home');
   };
 
-  // Cart Operations
+  // Cart Operations (with Live Stock Enforcement + Haptic Feedback)
   const handleAddToCart = (product: Product) => {
-    const isBeverageItem = product.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(product.category);
+    const liveProduct = products.find((p) => p.id === product.id) || product;
+    const totalInCartForProduct = cart
+      .filter((item) => item.product.id === liveProduct.id)
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    if (liveProduct.stock <= 0) {
+      showStockAlert(
+        lang === 'th'
+          ? `ขออภัย "${liveProduct.nameTh}" สินค้าหมดชั่วคราว`
+          : `Sorry, "${liveProduct.nameEn}" is currently out of stock.`
+      );
+      return;
+    }
+
+    if (totalInCartForProduct >= liveProduct.stock) {
+      showStockAlert(
+        lang === 'th'
+          ? `ขออภัย "${liveProduct.nameTh}" เหลือในคลัง ${liveProduct.stock} ชิ้น`
+          : `Only ${liveProduct.stock} of "${liveProduct.nameEn}" available in stock.`
+      );
+      return;
+    }
+
+    triggerHaptic('medium');
+    const isBeverageItem =
+      liveProduct.isBeverage ||
+      ['beverages', 'soymilk', 'milk', 'drinks'].includes(liveProduct.category);
     const options = isBeverageItem
-      ? selectedBevOptions[product.id] || { temperature: 'hot', toppings: 'none' }
+      ? selectedBevOptions[liveProduct.id] || { temperature: 'hot', toppings: 'none' }
       : undefined;
 
     setCart((prevCart) => {
-      // Find if item with same options already exists
       const existingIdx = prevCart.findIndex(
-        (item) => 
-          item.product.id === product.id && 
+        (item) =>
+          item.product.id === liveProduct.id &&
           JSON.stringify(item.options) === JSON.stringify(options)
       );
 
       if (existingIdx !== -1) {
         const newCart = [...prevCart];
-        newCart[existingIdx].quantity += 1;
+        newCart[existingIdx] = {
+          ...newCart[existingIdx],
+          product: liveProduct,
+          quantity: newCart[existingIdx].quantity + 1,
+        };
         return newCart;
       } else {
-        return [...prevCart, { product, quantity: 1, vesselDiscount: false, options }];
+        return [
+          ...prevCart,
+          { product: liveProduct, quantity: 1, vesselDiscount: false, options },
+        ];
       }
     });
 
-    // Provide sensory feedback
-    const btn = document.getElementById(`add-btn-${product.id}`);
+    // Provide visual sensory feedback
+    const btn = document.getElementById(`add-btn-${liveProduct.id}`);
     if (btn) {
       const originalText = btn.innerHTML;
       btn.innerHTML = lang === 'th' ? '✓ ใส่ตะกร้าแล้ว!' : '✓ Added!';
@@ -330,15 +409,33 @@ function App() {
       setTimeout(() => {
         btn.innerHTML = originalText;
         btn.classList.remove('bg-emerald-500', 'text-white');
-      }, 1500);
+      }, 1200);
     }
   };
 
-  const handleUpdateCartQuantity = (productId: string, options: any, delta: number) => {
+  const handleUpdateCartQuantity = (productId: string, options: CartItem['options'], delta: number) => {
+    if (delta > 0) {
+      const liveProduct = products.find((p) => p.id === productId);
+      if (liveProduct) {
+        const totalInCart = cart
+          .filter((i) => i.product.id === productId)
+          .reduce((s, i) => s + i.quantity, 0);
+        if (totalInCart + delta > liveProduct.stock) {
+          showStockAlert(
+            lang === 'th'
+              ? `สต็อก "${liveProduct.nameTh}" คงเหลือ ${liveProduct.stock} ชิ้น`
+              : `Stock limit reached for "${liveProduct.nameEn}" (${liveProduct.stock} left).`
+          );
+          return;
+        }
+      }
+    }
+
+    triggerHaptic('light');
     setCart((prevCart) => {
       const idx = prevCart.findIndex(
-        (item) => 
-          item.product.id === productId && 
+        (item) =>
+          item.product.id === productId &&
           JSON.stringify(item.options) === JSON.stringify(options)
       );
 
@@ -350,7 +447,7 @@ function App() {
       if (newQty <= 0) {
         newCart.splice(idx, 1);
       } else {
-        newCart[idx].quantity = newQty;
+        newCart[idx] = { ...newCart[idx], quantity: newQty };
       }
       return newCart;
     });
@@ -360,8 +457,11 @@ function App() {
     setCart([]);
   };
 
-  // Reorder items from a previous order into current cart
+  // Reorder items from a previous order into current cart (respecting live stock)
   const handleReorder = (order: Order) => {
+    let addedAny = false;
+    let cappedAny = false;
+
     setCart((prevCart) => {
       const updated = [...prevCart];
       order.items.forEach((item) => {
@@ -373,28 +473,66 @@ function App() {
           category: 'snacks' as Category,
           stock: 99,
           image: '/images/chiangmai-bag.png',
-          isBeverage: !!item.options
+          isBeverage: !!item.options,
         };
 
+        const alreadyInCart = updated
+          .filter((ci) => ci.product.id === item.productId)
+          .reduce((sum, ci) => sum + ci.quantity, 0);
+        const remainingStock = Math.max(0, existingProduct.stock - alreadyInCart);
+        const qtyToAdd = Math.min(item.quantity, remainingStock);
+
+        if (qtyToAdd <= 0) {
+          cappedAny = true;
+          return;
+        }
+        if (qtyToAdd < item.quantity) {
+          cappedAny = true;
+        }
+
+        addedAny = true;
         const existingIdx = updated.findIndex(
-          (ci) => ci.product.id === item.productId && JSON.stringify(ci.options) === JSON.stringify(item.options)
+          (ci) =>
+            ci.product.id === item.productId &&
+            JSON.stringify(ci.options) === JSON.stringify(item.options)
         );
 
         if (existingIdx !== -1) {
-          updated[existingIdx].quantity += item.quantity;
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            quantity: updated[existingIdx].quantity + qtyToAdd,
+          };
         } else {
           updated.push({
             product: existingProduct,
-            quantity: item.quantity,
+            quantity: qtyToAdd,
             vesselDiscount: item.vesselDiscount || false,
-            options: item.options
+            options: item.options,
           });
         }
       });
       return updated;
     });
 
-    // Open Cart Drawer so user can immediately review and checkout
+    if (!addedAny) {
+      showStockAlert(
+        lang === 'th'
+          ? 'ขออภัย เมนูในออเดอร์นี้สินค้าหมดชั่วคราว'
+          : 'Sorry, items in this order are currently out of stock.'
+      );
+      return;
+    }
+
+    if (cappedAny) {
+      showStockAlert(
+        lang === 'th'
+          ? 'ปรับจำนวนบางรายการตามสต็อกคงเหลือล่าสุดแล้ว'
+          : 'Some quantities were adjusted to match available stock.'
+      );
+    } else {
+      triggerHaptic('medium');
+    }
+
     setIsCartOpen(true);
   };
 
@@ -444,19 +582,32 @@ function App() {
     });
   };
 
-  // Render a single product card with favorite heart toggle and visual badges
-  const renderProductCard = (p: Product) => (
-    <ProductCard
-      key={p.id}
-      product={p}
-      isSimple={isSimple}
-      lang={lang}
-      isFavorite={favorites.includes(p.id)}
-      onToggleFavorite={handleToggleFavorite}
-      onAddToCart={handleAddToCart}
-      bevOptions={selectedBevOptions[p.id]}
-      onOptionChange={handleOptionChange}
-    />
+  // Render a single product card with live stock + favorite heart toggle + visual badges
+  const renderProductCard = (p: Product) => {
+    const inCartQty = cart
+      .filter((item) => item.product.id === p.id)
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    return (
+      <ProductCard
+        key={p.id}
+        product={p}
+        inCartQty={inCartQty}
+        isSimple={isSimple}
+        lang={lang}
+        isFavorite={favorites.includes(p.id)}
+        isHighlighted={highlightedProductId === p.id}
+        onToggleFavorite={handleToggleFavorite}
+        onAddToCart={handleAddToCart}
+        bevOptions={selectedBevOptions[p.id]}
+        onOptionChange={handleOptionChange}
+      />
+    );
+  };
+
+  const agentConcierge = useMemo(
+    () => getAgenticRecommendation(products, userOrders, favorites),
+    [products, userOrders, favorites]
   );
 
   // Quick menu navigation helpers
@@ -540,6 +691,7 @@ function App() {
             {[
               { id: 'home' as const, label: t.navHome, icon: HomeIcon },
               { id: 'menu' as const, label: t.navMenu, icon: Coffee },
+              { id: 'recipes' as const, label: t.navRecipes, icon: ChefHat },
               { id: 'bestsellers' as const, label: t.navBestSellers, icon: Flame },
               { id: 'map' as const, label: t.navMap, icon: MapPin },
             ].map((item) => {
@@ -550,7 +702,7 @@ function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => selectTab(item.id)}
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs'
@@ -565,7 +717,7 @@ function App() {
             {currentUser?.isAdmin && (
               <button
                 type="button"
-                onClick={() => setActiveTab('admin')}
+                onClick={() => selectTab('admin')}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'admin'
                     ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs'
@@ -593,7 +745,10 @@ function App() {
 
             <button
               type="button"
-              onClick={() => setIsCartOpen(true)}
+              onClick={() => {
+                triggerHaptic('light');
+                setIsCartOpen(true);
+              }}
               className="min-h-[44px] px-3 sm:px-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs transition-all active:scale-95 cursor-pointer shadow-sm shadow-rose-500/25 flex items-center gap-2 whitespace-nowrap tabular-nums"
               title={t.cart}
               aria-label={t.cart}
@@ -625,6 +780,23 @@ function App() {
               <ThemeToggle />
               <button
                 type="button"
+                onClick={handleToggleHaptics}
+                title={
+                  hapticsEnabled
+                    ? lang === 'th' ? 'ระบบสั่นตอบสนอง: เปิด' : 'Haptic Feedback: ON'
+                    : lang === 'th' ? 'ระบบสั่นตอบสนอง: ปิด' : 'Haptic Feedback: OFF'
+                }
+                aria-label="Toggle Haptic Feedback"
+                className={`p-2 rounded-xl transition-all active:scale-95 cursor-pointer ${
+                  hapticsEnabled
+                    ? 'text-rose-500 bg-rose-500/10'
+                    : 'text-slate-400 hover:bg-white dark:hover:bg-slate-800'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setIsStoreSettingsOpen(true)}
                 title={lang === 'th' ? "ตั้งค่าพร้อมเพย์และเวลาเตรียมอาหาร" : "Store, PromptPay & Wait Time Settings"}
                 aria-label={lang === 'th' ? "ตั้งค่าร้าน" : "Store Settings"}
@@ -639,7 +811,7 @@ function App() {
               {currentUser ? (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => selectTab('profile')}
                   className={`min-h-[42px] flex items-center gap-2 px-3 py-1 rounded-2xl font-bold text-xs transition-all cursor-pointer border ${
                     activeTab === 'profile'
                       ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/25'
@@ -865,6 +1037,23 @@ function App() {
                       lang={lang}
                     />
                   </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-white/10">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {lang === 'th' ? 'ระบบสั่นสัมผัส (Haptics)' : 'Mobile Haptic Feedback'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleToggleHaptics}
+                      className={`min-h-[34px] px-3 rounded-xl text-[11px] font-black flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                        hapticsEnabled
+                          ? 'bg-rose-500 text-white shadow-xs'
+                          : 'bg-white/80 dark:bg-slate-800 text-slate-500 border border-slate-200/70 dark:border-slate-700'
+                      }`}
+                    >
+                      <Smartphone className="w-3.5 h-3.5" />
+                      <span>{hapticsEnabled ? (lang === 'th' ? 'เปิด' : 'ON') : (lang === 'th' ? 'ปิด' : 'OFF')}</span>
+                    </button>
+                  </div>
                   <div className="space-y-1.5 pt-2 border-t border-slate-200/60 dark:border-white/10">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
                       {lang === 'th' ? 'ตำแหน่งปุ่มนำทางมือเดียว (ด้านล่าง)' : 'One-Hand Bottom Dock Alignment'}
@@ -898,6 +1087,20 @@ function App() {
                 <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-1">
                   {lang === 'th' ? 'ทางลัด & ตั้งค่าร้าน' : 'Shortcuts & Store Config'}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectTab('recipes');
+                    setIsMobileNavOpen(false);
+                  }}
+                  className="w-full min-h-[46px] px-3.5 rounded-2xl bg-slate-100/75 dark:bg-slate-900/75 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-white/10 text-left flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+                >
+                  <span className="flex items-center gap-2">
+                    <ChefHat className="w-4 h-4 text-rose-500" />
+                    <span>{lang === 'th' ? 'สูตรอาหารเช้าน้ำเต้าหู้ & ปาท่องโก๋' : 'Breakfast Recipes & Catalog Links'}</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-slate-400" />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -943,14 +1146,36 @@ function App() {
                 </div>
               </div>
               <a
-                href="tel:0812345678"
+                href="tel:0895567890"
                 className="w-full min-h-[44px] px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-black text-xs flex items-center justify-center gap-2 transition-colors"
               >
                 <Phone className="w-4 h-4" />
-                <span>{lang === 'th' ? 'โทรสอบถามหน้าร้าน: 081-234-5678' : 'Call Branch: 081-234-5678'}</span>
+                <span>{lang === 'th' ? 'โทรสอบถามหน้าร้าน: 089-556-7890' : 'Call Branch: 089-556-7890'}</span>
               </a>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* GLOBAL LIVE STOCK LIMIT NOTICE */}
+      {stockNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 inset-x-4 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-50 liquid-glass-card border border-amber-500/40 bg-amber-500/15 text-amber-900 dark:text-amber-200 rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-2 text-xs font-extrabold"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />
+            <span>{stockNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStockNotice(null)}
+            className="p-1 rounded-lg hover:bg-amber-500/20 cursor-pointer"
+            aria-label="Close"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -1054,7 +1279,8 @@ function App() {
                 {/* Conversion Buttons on Hero */}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
-                    onClick={() => setActiveTab('menu')}
+                    type="button"
+                    onClick={() => selectTab('menu')}
                     className="px-6 py-3.5 bg-rose-500 hover:bg-rose-600 text-white font-black rounded-2xl shadow-xl shadow-rose-500/30 transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm cursor-pointer"
                   >
                     <span>{t.heroCtaText}</span>
@@ -1062,7 +1288,8 @@ function App() {
                   </button>
 
                   <button
-                    onClick={() => setActiveTab('bestsellers')}
+                    type="button"
+                    onClick={() => selectTab('bestsellers')}
                     className="px-5 py-3.5 bg-white/90 hover:bg-white text-slate-900 font-black rounded-2xl shadow-xl backdrop-blur-md transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm cursor-pointer"
                   >
                     <span>{t.heroSecondaryCta}</span>
@@ -1071,69 +1298,69 @@ function App() {
               </div>
             </div>
 
-            {/* 3. EDITORIAL SECTION: SOY MILK HEALTH BENEFITS & NUTRITION */}
-            <div className="liquid-glass-card rounded-3xl p-6 sm:p-8 transition-all duration-300 space-y-6">
-              <div className="space-y-3">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-full text-xs font-black self-start">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>{lang === 'th' ? 'สาระน่ารู้ด้านโภชนาการ' : 'Nutritional Editorial'}</span>
-                </div>
-
-                <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white leading-tight tracking-tight">
-                  {t.heroEditorialTitle}
-                </h3>
-
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                  {t.slogan}
+            {/* 3. SHORT, STRIKING EDITORIAL STATEMENT + RECIPES ENTRY */}
+            <div className="liquid-glass-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-2.5 max-w-xl">
+                <p className="text-[11px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">
+                  {lang === 'th'
+                    ? 'หายยา · วัวลาย ซอย 2 · จุดเตาตั้งแต่ 06:00 น.'
+                    : 'Haiya · Wua Lai Soi 2 · Fired Since 06:00 AM'}
                 </p>
-              </div>
-
-              {/* 3 Soy Milk Health & Nutrition Highlights */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="p-4 bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/20 rounded-2xl space-y-1.5">
-                  <div className="flex items-center gap-2 font-black text-xs text-emerald-700 dark:text-emerald-300">
-                    <ShieldCheck className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                    <span>{lang === 'th' ? 'โปรตีนพืชสมบูรณ์' : 'Complete Protein'}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                    {t.soymilkBenefitPill1}
-                  </p>
-                </div>
-
-                <div className="p-4 bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20 rounded-2xl space-y-1.5">
-                  <div className="flex items-center gap-2 font-black text-xs text-amber-700 dark:text-amber-300">
-                    <Heart className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                    <span>{lang === 'th' ? 'หัวใจ & หลอดเลือด' : 'Cardiovascular'}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                    {t.soymilkBenefitPill2}
-                  </p>
-                </div>
-
-                <div className="p-4 bg-rose-500/5 dark:bg-rose-500/10 border border-rose-500/20 rounded-2xl space-y-1.5">
-                  <div className="flex items-center gap-2 font-black text-xs text-rose-700 dark:text-rose-300">
-                    <Sparkles className="w-4 h-4 text-rose-500 flex-shrink-0" />
-                    <span>{lang === 'th' ? '0% แลคโตส ย่อยง่าย' : '0% Lactose Digestion'}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                    {t.soymilkBenefitPill3}
-                  </p>
+                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
+                  {lang === 'th'
+                    ? 'ถั่วเหลืองดอย Non-GMO คั้นสดหม้อทองเหลือง ปาท่องโก๋สะบัดน้ำมัน 0% ไขมันทรานส์'
+                    : 'Brass-Pot Non-GMO Soy Milk & Zero-Grease Spun Pa Thong Ko.'}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {lang === 'th'
+                    ? 'คั้นสดจากถั่วเหลืองเต็มเมล็ดทุกเช้า-เย็น ไม่ผสมน้ำ และไม่ใช้น้ำมันทอดซ้ำ'
+                    : 'Whole highland soybeans pressed fresh every morning and evening—zero shortcuts, pure daily fuel.'}
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => selectTab('recipes')}
+                    className="min-h-[42px] px-4 py-2 rounded-2xl bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-black text-xs flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+                  >
+                    <ChefHat className="w-4 h-4 text-rose-400 dark:text-rose-500" />
+                    <span>{lang === 'th' ? 'ดูสูตรอาหารเช้ายอดฮิต (Recipes)' : 'Explore Breakfast Recipes'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('menu')}
+                    className="min-h-[42px] px-4 py-2 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-black text-xs transition-all cursor-pointer"
+                  >
+                    {lang === 'th' ? 'สั่งเมนูหน้าร้าน' : 'Browse Full Menu'}
+                  </button>
                 </div>
               </div>
 
-              {/* Trust Points Strip */}
-              <div className="p-4 bg-slate-50/80 dark:bg-slate-950/60 rounded-2xl border border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-around gap-3 text-xs font-bold text-slate-600 dark:text-slate-300">
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-emerald-500" />
-                  <span>{lang === 'th' ? 'ปรุงสดใหม่ทุกออเดอร์' : 'Cooked Fresh to Order'}</span>
+              {/* Crisp Key Figures */}
+              <div className="grid grid-cols-3 gap-3 sm:gap-5 border-t lg:border-t-0 lg:border-l border-slate-200/70 dark:border-white/10 pt-4 lg:pt-0 lg:pl-6 flex-shrink-0">
+                <div className="space-y-0.5">
+                  <div className="font-mono text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+                    100%
+                  </div>
+                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    {lang === 'th' ? 'ถั่วเหลือง Non-GMO' : 'Non-GMO Soy'}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-emerald-500" />
-                  <span>{lang === 'th' ? 'สแกนพร้อมเพย์สะดวก รวดเร็ว' : 'Fast PromptPay QR'}</span>
+                <div className="space-y-0.5">
+                  <div className="font-mono text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 tabular-nums">
+                    0%
+                  </div>
+                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    {lang === 'th' ? 'ไขมันทรานส์' : 'Trans Fat'}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-emerald-500" />
-                  <span>{lang === 'th' ? 'สาขาถนนวัวลาย ซอย 2 เชียงใหม่' : 'Wua Lai Road Soi 2, Chiang Mai'}</span>
+                <div className="space-y-0.5">
+                  <div className="font-mono text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    -฿2
+                  </div>
+                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    {lang === 'th' ? 'พกแก้วมาเอง' : 'Own Cup'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1308,7 +1535,10 @@ function App() {
                 <div id="category-dropdown-container" className="pt-1 pb-1">
                   <CategoryDropdown
                     activeCategory={menuFilter}
-                    onSelectCategory={(catId) => setMenuFilter(catId as any)}
+                    onSelectCategory={(catId) => {
+                      triggerHaptic('light');
+                      setMenuFilter(catId as 'all' | 'favorites' | Category);
+                    }}
                     searchedProducts={searchedProducts}
                     favoritesCount={favorites.length}
                     categories={MENU_CATEGORIES}
@@ -1316,6 +1546,52 @@ function App() {
                     isSimple={isSimple}
                   />
                 </div>
+
+                {/* Agentic Smart Concierge Card */}
+                {agentConcierge && (
+                  <div className="liquid-glass-card rounded-3xl p-4 sm:p-5 border border-rose-500/20 bg-gradient-to-r from-rose-500/8 via-amber-500/8 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <img
+                        src={agentConcierge.product.image}
+                        alt={lang === 'th' ? agentConcierge.product.nameTh : agentConcierge.product.nameEn}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (!target.dataset.fallbackApplied) {
+                            target.dataset.fallbackApplied = '1';
+                            target.src = '/images/patongko-soy.png';
+                          }
+                        }}
+                        className="w-14 h-14 rounded-2xl object-cover shadow-md flex-shrink-0"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider">
+                          <Sparkles className="w-3 h-3" />
+                          <span>{lang === 'th' ? agentConcierge.badgeTh : agentConcierge.badgeEn}</span>
+                        </span>
+                        <h4 className="font-black text-sm text-slate-900 dark:text-white truncate">
+                          {lang === 'th' ? agentConcierge.titleTh : agentConcierge.titleEn}
+                        </h4>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                          {lang === 'th' ? agentConcierge.reasonTh : agentConcierge.reasonEn}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddToCart(agentConcierge.product)}
+                      className="min-h-[42px] px-4 py-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-rose-500/20 active:scale-95 transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>
+                        {lang === 'th'
+                          ? `สั่งด่วน ฿${agentConcierge.product.price}`
+                          : `Quick Add ฿${agentConcierge.product.price}`}
+                      </span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Product categories list or Favorites view */}
                 {menuFilter === 'favorites' ? (
@@ -1401,10 +1677,23 @@ function App() {
           </div>
         )}
 
+        {/* TAB 2B: CREATIVE HOME BREAKFAST RECIPES */}
+        {activeTab === 'recipes' && (
+          <RecipesSection
+            lang={lang}
+            isSimple={isSimple}
+            products={products}
+            cart={cart}
+            onAddToCart={handleAddToCart}
+            onBrowseCatalogProduct={handleBrowseCatalogProduct}
+          />
+        )}
+
         {/* TAB 3: BEST SELLERS PRODUCT PAGE (Replacing Lanna Bags) */}
         {(activeTab === 'bestsellers' || activeTab === 'bags') && (
           <BestSellersPage
             products={products}
+            cart={cart}
             lang={lang}
             isSimple={isSimple}
             favorites={favorites}
@@ -1423,18 +1712,18 @@ function App() {
             {/* Contact details */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-100 dark:border-slate-800 transition-all duration-300 text-center space-y-4">
               <div className="inline-flex p-3 bg-rose-500/10 text-rose-500 rounded-full">
-                <Phone className="w-6 h-6 animate-pulse" />
+                <Phone className="w-6 h-6" />
               </div>
               <div>
                 <h4 className={`font-black text-slate-800 dark:text-white ${isSimple ? 'text-xl' : 'text-base'}`}>
-                  {t.callShop}
+                  {lang === 'th' ? 'โทรติดต่อร้าน: 089-556-7890' : 'Call Branch: 089-556-7890'}
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {lang === 'th' ? "เปิดให้บริการทุกวัน: 06:00 - 21:00 น." : "Open Daily: 6:00 AM - 9:00 PM"}
+                  {lang === 'th' ? "เปิดบริการทุกวัน: รอบเช้า 06:00 - 11:00 น. • รอบเย็น 16:00 - 22:00 น." : "Open Daily: Morning 06:00 - 11:00 • Evening 16:00 - 22:00"}
                 </p>
               </div>
               <a
-                href="tel:0812345678"
+                href="tel:0895567890"
                 className="inline-flex items-center gap-2 px-6 py-3.5 bg-rose-500 hover:bg-rose-600 text-white font-black rounded-2xl shadow-lg shadow-rose-500/10 transition-all active:scale-95 text-sm"
               >
                 <Phone className="w-4 h-4" />
@@ -1482,10 +1771,10 @@ function App() {
                 </button>
               </div>
             ) : (
-              <div className="duo-split-grid items-start">
-                <div className="space-y-6">
-                  {/* Profile Card */}
-                  <div className="liquid-glass-card rounded-3xl p-6 transition-all duration-300 flex items-center gap-4">
+              <div className="space-y-6">
+                {/* Profile Summary + Orders vs 6-Month Frequency Trends Tab Bar */}
+                <div className="liquid-glass-card rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
                     <img 
                       src={currentUser.photoURL || '/images/patongko-soy.png'} 
                       alt={currentUser.displayName}
@@ -1497,7 +1786,7 @@ function App() {
                           target.src = '/images/patongko-soy.png';
                         }
                       }}
-                      className="w-16 h-16 rounded-2xl object-cover shadow-md bg-slate-50"
+                      className="w-16 h-16 rounded-2xl object-cover shadow-md bg-slate-50 flex-shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <h3 className="font-black text-lg text-slate-800 dark:text-white truncate">
@@ -1528,31 +1817,89 @@ function App() {
                         )}
                       </div>
                     </div>
+                  </div>
+
+                  {/* Profile Tab Switcher & Logout */}
+                  <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+                    <div className="flex bg-slate-100/80 dark:bg-slate-950/80 p-1 rounded-2xl border border-slate-200/70 dark:border-white/10 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setProfileTab('orders');
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          profileTab === 'orders'
+                            ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                        }`}
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{lang === 'th' ? 'ออเดอร์ & สิทธิพิเศษ' : 'Orders & Rewards'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setProfileTab('trends');
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          profileTab === 'trends'
+                            ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                        }`}
+                      >
+                        <Activity className="w-3.5 h-3.5" />
+                        <span>{lang === 'th' ? 'กราฟความถี่ 6 เดือน' : '6M Activity Trends'}</span>
+                      </button>
+                    </div>
+
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="min-h-[44px] min-w-[44px] p-2.5 bg-slate-100/80 dark:bg-slate-800/80 text-slate-500 hover:text-rose-500 rounded-xl transition-all flex items-center justify-center cursor-pointer"
+                      className="min-h-[42px] min-w-[42px] p-2.5 bg-slate-100/80 dark:bg-slate-800/80 text-slate-500 hover:text-rose-500 rounded-xl transition-all flex items-center justify-center cursor-pointer"
                       title={t.logout}
                       aria-label={t.logout}
                     >
-                      <LogOut className="w-5 h-5" />
+                      <LogOut className="w-4 h-4" />
                     </button>
                   </div>
-
-                  {/* Loyalty Points System */}
-                  <LoyaltyPointsCard currentUser={currentUser} orders={userOrders} lang={lang} />
-
-                  {/* Order Spending Chart */}
-                  <OrderSpendingChart orders={userOrders} lang={lang} />
                 </div>
 
-                {/* Right Column: Order History with Status & Date Filtering */}
-                {(() => {
-                  const filteredOrders = userOrders.filter((o) => {
-                    const matchesStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
-                    const matchesDate = isWithinDateRange(o.createdAt, orderDateFilter);
-                    return matchesStatus && matchesDate;
-                  });
+                {/* PROFILE TAB 2: 6-MONTH ORDER FREQUENCY TREND & ANALYTICS */}
+                {profileTab === 'trends' && (
+                  <div className="duo-split-grid items-start">
+                    <OrderFrequencyChart
+                      orders={userOrders}
+                      products={products}
+                      lang={lang}
+                      onQuickReorder={handleAddToCart}
+                    />
+                    <div className="space-y-6">
+                      <OrderSpendingChart orders={userOrders} lang={lang} />
+                      <LoyaltyPointsCard currentUser={currentUser} orders={userOrders} lang={lang} />
+                    </div>
+                  </div>
+                )}
+
+                {/* PROFILE TAB 1: ORDERS, TRACKER, LOYALTY & SPENDING */}
+                {profileTab === 'orders' && (
+                  <div className="duo-split-grid items-start">
+                    <div className="space-y-6">
+                      {/* Loyalty Points System */}
+                      <LoyaltyPointsCard currentUser={currentUser} orders={userOrders} lang={lang} />
+
+                      {/* Order Spending Chart */}
+                      <OrderSpendingChart orders={userOrders} lang={lang} />
+                    </div>
+
+                    {/* Right Column: Order History with Status & Date Filtering */}
+                    {(() => {
+                      const filteredOrders = userOrders.filter((o) => {
+                        const matchesStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
+                        const matchesDate = isWithinDateRange(o.createdAt, orderDateFilter);
+                        return matchesStatus && matchesDate;
+                      });
 
                   const handleExportOrdersToCsv = () => {
                     if (filteredOrders.length === 0) return;
@@ -1651,7 +1998,10 @@ function App() {
                             <button
                               key={item.id}
                               type="button"
-                              onClick={() => setOrderStatusFilter(item.id as any)}
+                              onClick={() => {
+                                triggerHaptic('light');
+                                setOrderStatusFilter(item.id as 'all' | 'pending' | 'preparing' | 'ready' | 'completed');
+                              }}
                               className={`text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer ${
                                 orderStatusFilter === item.id
                                   ? 'bg-rose-500 text-white shadow-sm shadow-rose-500/20'
@@ -1687,7 +2037,10 @@ function App() {
                             <button
                               key={range.id}
                               type="button"
-                              onClick={() => setOrderDateFilter(range.id as any)}
+                              onClick={() => {
+                                triggerHaptic('light');
+                                setOrderDateFilter(range.id as 'all' | 'today' | '7days' | '30days');
+                              }}
                               className={`text-[11px] font-bold px-3 py-1 rounded-xl transition-all active:scale-95 cursor-pointer ${
                                 orderDateFilter === range.id
                                   ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/20'
@@ -1843,6 +2196,8 @@ function App() {
                   </div>
                 );
               })()}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1854,7 +2209,10 @@ function App() {
       {cart.length > 0 && (
         <button
           type="button"
-          onClick={() => setIsCartOpen(true)}
+          onClick={() => {
+            triggerHaptic('light');
+            setIsCartOpen(true);
+          }}
           className="fixed bottom-6 right-6 z-40 hidden lg:flex items-center gap-3 bg-rose-500 hover:bg-rose-600 text-white px-5 py-3.5 rounded-full shadow-2xl transition-all hover:scale-105 active:scale-95 animate-fade-in cursor-pointer border border-white/25 tabular-nums"
           title={lang === 'th' ? "ดูตะกร้าสินค้า" : "View Cart"}
         >
@@ -1886,7 +2244,7 @@ function App() {
           {/* Home Tab */}
           <button
             type="button"
-            onClick={() => setActiveTab('home')}
+            onClick={() => selectTab('home')}
             className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
               activeTab === 'home' 
                 ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
@@ -1900,7 +2258,7 @@ function App() {
           {/* Menu Tab */}
           <button
             type="button"
-            onClick={() => setActiveTab('menu')}
+            onClick={() => selectTab('menu')}
             className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
               activeTab === 'menu' 
                 ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
@@ -1914,7 +2272,7 @@ function App() {
           {/* Best Sellers Tab */}
           <button
             type="button"
-            onClick={() => setActiveTab('bestsellers')}
+            onClick={() => selectTab('bestsellers')}
             className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
               activeTab === 'bestsellers' || activeTab === 'bags'
                 ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
@@ -1928,7 +2286,7 @@ function App() {
           {/* Map Tab */}
           <button
             type="button"
-            onClick={() => setActiveTab('map')}
+            onClick={() => selectTab('map')}
             className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
               activeTab === 'map' 
                 ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
@@ -1943,7 +2301,7 @@ function App() {
           {currentUser?.isAdmin ? (
             <button
               type="button"
-              onClick={() => setActiveTab('admin')}
+              onClick={() => selectTab('admin')}
               className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
                 activeTab === 'admin' 
                   ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
@@ -1956,7 +2314,7 @@ function App() {
           ) : (
             <button
               type="button"
-              onClick={() => setActiveTab('profile')}
+              onClick={() => selectTab('profile')}
               className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
                 activeTab === 'profile' 
                   ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
@@ -1984,6 +2342,8 @@ function App() {
         isOpen={isCartOpen} 
         onClose={() => setIsCartOpen(false)} 
         cart={cart} 
+        products={products}
+        onQuickAddProduct={handleAddToCart}
         onUpdateQuantity={handleUpdateCartQuantity} 
         onClearCart={handleClearCart} 
         lang={lang} 
@@ -1994,6 +2354,7 @@ function App() {
           setRecentOrderSuccess(order);
           setIsOrderSuccessModalOpen(true);
           setIsCartOpen(false);
+          fetchProducts();
           fetchUserOrders();
         }}
       />

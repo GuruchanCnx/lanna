@@ -57,19 +57,19 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   },
   promptpay: {
     accountNumber: "089-556-7890",
-    accountName: "จิ๊กโก๋ สะบัดน้ำมัน (Jikko Sabat Namman)",
+    accountName: "น้ำเต้าหู้หายยา วัวลาย ซอย 2 (Haiya Soy Milk)",
     bankName: "ธนาคารกสิกรไทย (Kasikornbank)",
     promptPayNote: "สแกน QR Code แล้วระบบจะตรวจสอบและส่งเข้าครัวปรุงสดทันที"
   },
   social: {
-    facebookUrl: "https://facebook.com/jikkosabatnamman",
-    facebookName: "จิ๊กโก๋ สะบัดน้ำมัน เชียงใหม่",
-    instagramUrl: "https://instagram.com/jikkosabatnamman",
-    instagramHandle: "@jikkosabatnamman",
-    lineId: "@jikkosabat",
-    lineUrl: "https://line.me/ti/p/@jikkosabat",
-    tiktokUrl: "https://tiktok.com/@jikkosabatnamman",
-    tiktokHandle: "@jikkosabatnamman",
+    facebookUrl: "https://facebook.com/haiyasoymilk",
+    facebookName: "น้ำเต้าหู้หายยา วัวลาย ซอย 2 เชียงใหม่",
+    instagramUrl: "https://instagram.com/haiyasoymilk",
+    instagramHandle: "@haiyasoymilk",
+    lineId: "@haiyasoymilk",
+    lineUrl: "https://line.me/ti/p/@haiyasoymilk",
+    tiktokUrl: "https://tiktok.com/@haiyasoymilk",
+    tiktokHandle: "@haiyasoymilk",
     phoneNumber: "089-556-7890"
   },
   fulfillment: {

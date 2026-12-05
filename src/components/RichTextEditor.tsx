@@ -1,12 +1,21 @@
 import React, { useState, useRef } from 'react';
 import { Bold, Italic, Underline, List, Image as ImageIcon, Code, Eye, Sparkles, Upload, Check, RefreshCw } from 'lucide-react';
 import { Language, translations } from '../lib/translations';
+import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
 
 interface RichTextEditorProps {
   lang: Language;
   value: string;
   onChange: (value: string) => void;
   label: string;
+}
+
+function sanitizePreviewHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/\son\w+="[^"]*"/gi, '')
+    .replace(/\son\w+='[^']*'/gi, '')
+    .replace(/javascript:/gi, '');
 }
 
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({ lang, value, onChange, label }) => {
@@ -23,7 +32,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ lang, value, onC
     { name: "Chiang Mai Bag", url: "/images/chiangmai-bag.png" },
     { name: "Patongko & Soy", url: "/images/patongko-soy.png" },
     { name: "Tao Tung Dessert", url: "/images/tao-tung.png" },
-    { name: "Soy Milk Bag", url: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&q=80&w=400" }
+    { name: "Soy Milk Cup", url: soymilkImg }
   ];
 
   const insertTag = (tagOpen: string, tagClose: string) => {
@@ -255,7 +264,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ lang, value, onC
               <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1 border-b border-slate-100 dark:border-slate-800 pb-0.5">Live Preview</div>
               <div 
                 className="prose dark:prose-invert max-w-none text-xs"
-                dangerouslySetInnerHTML={{ __html: value || `<span class="text-slate-400 italic">${lang === 'th' ? 'ไม่มีคำอธิบาย' : 'No description'}</span>` }} 
+                dangerouslySetInnerHTML={{ __html: value ? sanitizePreviewHtml(value) : `<span class="text-slate-400 italic">${lang === 'th' ? 'ไม่มีคำอธิบาย' : 'No description'}</span>` }} 
               />
             </div>
           </div>

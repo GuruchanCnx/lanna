@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { X, Upload, Sparkles, Check, RefreshCw, Image as ImageIcon, RotateCcw } from 'lucide-react';
 import { Language, translations } from '../lib/translations';
+import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
+import recipeBenedictImg from '../assets/images/recipe_patongko_benedict_1796327970016.jpg';
 
 interface HeroImageModalProps {
   isOpen: boolean;
@@ -30,16 +32,16 @@ const PRESET_HERO_IMAGES = [
     url: '/images/tao-tung.png',
   },
   {
-    id: 'chiangmai',
-    titleTh: 'เสน่ห์ถนนคนเดินวัวลาย เชียงใหม่',
-    titleEn: 'Wua Lai Walking Street, Chiang Mai',
-    url: 'https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&q=80&w=1200',
+    id: 'soymilk',
+    titleTh: 'น้ำเต้าหู้คั้นสดหม้อทองเหลือง',
+    titleEn: 'Fresh Brass-Pot Soy Milk',
+    url: soymilkImg,
   },
   {
-    id: 'craft',
-    titleTh: 'ผ้าทอหัตถกรรมพื้นบ้านล้านนา',
-    titleEn: 'Handcrafted Northern Textiles',
-    url: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=1200',
+    id: 'breakfast',
+    titleTh: 'ปาท่องโก๋มื้อเช้าสร้างสรรค์',
+    titleEn: 'Morning Breakfast Craft',
+    url: recipeBenedictImg,
   },
 ];
 

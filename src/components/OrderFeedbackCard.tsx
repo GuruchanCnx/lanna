@@ -3,6 +3,7 @@ import { Star, MessageSquare, Send, CheckCircle2, Edit3, Sparkles } from 'lucide
 import { Language } from '../lib/translations';
 import { Order, OrderFeedback } from '../lib/types';
 import { db } from '../lib/firebaseMock';
+import { triggerHaptic } from '../lib/haptics';
 
 interface OrderFeedbackCardProps {
   order: Order;
@@ -58,6 +59,7 @@ export const OrderFeedbackCard: React.FC<OrderFeedbackCardProps> = ({
   ];
 
   const handleChipClick = (chip: string) => {
+    triggerHaptic('light');
     if (!comment.includes(chip)) {
       setComment(prev => prev ? `${prev}, ${chip}` : chip);
     }
@@ -80,6 +82,7 @@ export const OrderFeedbackCard: React.FC<OrderFeedbackCardProps> = ({
         feedback: feedbackData
       });
 
+      triggerHaptic('success');
       onFeedbackSaved?.(order.id, feedbackData);
       setIsEditing(false);
       setShowSavedNotification(true);
@@ -185,7 +188,10 @@ export const OrderFeedbackCard: React.FC<OrderFeedbackCardProps> = ({
             <button
               key={star}
               type="button"
-              onClick={() => setRating(star)}
+              onClick={() => {
+                triggerHaptic('selection');
+                setRating(star);
+              }}
               onMouseEnter={() => setHoverRating(star)}
               onMouseLeave={() => setHoverRating(0)}
               className="p-1 text-slate-300 dark:text-slate-700 hover:scale-110 active:scale-95 transition-transform cursor-pointer"

@@ -1,6 +1,27 @@
-import { Product, Order, UserProfile, Category } from './types';
+import { Product, Order, UserProfile } from './types';
+import patongkoImg from '../assets/images/patongko_crispy_1792924696894.jpg';
+import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
+import freshmilkImg from '../assets/images/freshmilk_cup_1792924697554.jpg';
+import gingerImg from '../assets/images/ginger_tea_tofu_1792924697834.jpg';
+import toastImg from '../assets/images/toast_sweet_thai_1792924698365.jpg';
 
-// Initial products from photograph: จิ๊กโก๋ สะบัดน้ำมัน (สาขาช้างเผือก)
+const ASSET_IMAGE_BY_FILENAME: Record<string, string> = {
+  'patongko_crispy_1792924696894.jpg': patongkoImg,
+  'soymilk_glass_1792924697614.jpg': soymilkImg,
+  'freshmilk_cup_1792924697554.jpg': freshmilkImg,
+  'ginger_tea_tofu_1792924697834.jpg': gingerImg,
+  'toast_sweet_thai_1792924698365.jpg': toastImg,
+};
+
+function resolveBundledImage(path: string): string {
+  if (!path) return patongkoImg;
+  for (const [filename, resolvedUrl] of Object.entries(ASSET_IMAGE_BY_FILENAME)) {
+    if (path.includes(filename)) return resolvedUrl;
+  }
+  return path;
+}
+
+// Initial products from photograph: หายยา / วัวลาย ซอย 2
 const INITIAL_PRODUCTS: Product[] = [
   // 1. ของทานเล่น / Snacks (ตัวละ 5 บาท, ชุดละ 30 บาท)
   {
@@ -10,7 +31,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "snacks",
     stock: 200,
-    image: "/src/assets/images/patongko_crispy_1792924696894.jpg",
+    image: patongkoImg,
     descriptionTh: "ปาท่องโก๋ทอดกรอบสีทองตัวต่อตัว กรอบนอกนุ่มใน ไม่อมน้ำมัน (ตัวละ 5 บาท)",
     descriptionEn: "Traditional freshly fried Chinese doughnut / cruller, crispy outside and tender inside (5 THB / piece)",
     badge: "trending"
@@ -22,7 +43,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 30,
     category: "snacks",
     stock: 80,
-    image: "/src/assets/images/patongko_crispy_1792924696894.jpg",
+    image: patongkoImg,
     descriptionTh: "ขนมปังนึ่งร้อนๆ นุ่มฟู เสิร์ฟพร้อมสังขยาใบเตยหอมละมุนสูตรโบราณ (ชุดละ 30 บาท)",
     descriptionEn: "Steamed soft fluffy bread served with authentic aromatic Thai pandan custard dip (30 THB / set)",
     badge: "trending"
@@ -36,7 +57,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 10,
     category: "sauces",
     stock: 150,
-    image: "/src/assets/images/patongko_crispy_1792924696894.jpg",
+    image: patongkoImg,
     descriptionTh: "นมข้นหวานคุณภาพดี หวานมันกลมกล่อม สำหรับจิ้มปาท่องโก๋หรือขนมปัง (10 บาท)",
     descriptionEn: "Rich sweetened condensed milk dipping sauce for Pa Thong Ko and toast (10 THB)"
   },
@@ -47,7 +68,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 10,
     category: "sauces",
     stock: 120,
-    image: "/src/assets/images/patongko_crispy_1792924696894.jpg",
+    image: patongkoImg,
     descriptionTh: "สังขยาใบเตยแท้เข้มข้น หอมกลิ่นใบเตยสด หวานกำลังดี (10 บาท)",
     descriptionEn: "Authentic Thai pandan custard dipping sauce, smooth and fragrant (10 THB)"
   },
@@ -58,7 +79,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "sauces",
     stock: 90,
-    image: "/src/assets/images/patongko_crispy_1792924696894.jpg",
+    image: patongkoImg,
     descriptionTh: "ซอสช็อกโกแลตเข้มข้น หอมมันกลมกล่อม (20 บาท)",
     descriptionEn: "Decadent rich chocolate dipping sauce (20 THB)"
   },
@@ -69,7 +90,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "sauces",
     stock: 90,
-    image: "/src/assets/images/patongko_crispy_1792924696894.jpg",
+    image: patongkoImg,
     descriptionTh: "ซอสสตรอเบอรี่ผลไม้ เปรี้ยวอมหวาน ชื่นใจ (20 บาท)",
     descriptionEn: "Sweet and tangy strawberry fruit dipping sauce (20 THB)"
   },
@@ -82,7 +103,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 10,
     category: "soymilk",
     stock: 250,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้คั้นสดแท้ 100% หอมถั่วเหลืองธรรมชาติ รสกลมกล่อม (ร้อน 10 / เย็น 10)",
     descriptionEn: "Freshly pressed 100% pure homemade soymilk, natural and healthy (Hot 10 / Iced 10)",
     isBeverage: true,
@@ -95,7 +116,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 180,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ใส่เครื่องธัญพืชรวมมิตร ทั้งลูกเดือย สาคู วุ้น แมงลัก (ร้อน 15 / เย็น 15)",
     descriptionEn: "Fresh soymilk loaded with assorted grains, barley, sago & basil seeds (Hot 15 / Iced 15)",
     isBeverage: true,
@@ -108,7 +129,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 150,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมนมสดแท้ หอมมันกลมกล่อม อร่อยละมุน (ร้อน 15 / เย็น 15)",
     descriptionEn: "Nutritious soymilk combined with fresh farm cow milk (Hot 15 / Iced 15)",
     isBeverage: true
@@ -120,7 +141,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 140,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมงาดำคั่วบดละเอียด หอมกรุ่น อุดมด้วยสารต้านอนุมูลอิสระ (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk infused with aromatic freshly roasted black sesame (Hot 15 / Iced 15)",
     isBeverage: true,
@@ -133,7 +154,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 120,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมไมโล รสช็อกโกแลตมอลต์ หวานมัน (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk blended with delicious chocolate malt Milo (Hot 15 / Iced 15)",
     isBeverage: true
@@ -145,7 +166,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 120,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมโอวัลติน หอมกลิ่นมอลต์ หวานมันกลมกล่อม (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk blended with sweet malt Ovaltine (Hot 15 / Iced 15)",
     isBeverage: true
@@ -157,7 +178,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 120,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมชาเขียว หอมกลิ่นใบชาธรรมชาติ (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk mixed with refreshing authentic green tea (Hot 15 / Iced 15)",
     isBeverage: true
@@ -169,7 +190,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 130,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมชาไทยสีส้มเอกลักษณ์ หอมเข้มข้น (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk infused with rich, fragrant Thai tea (Hot 15 / Iced 15)",
     isBeverage: true
@@ -181,7 +202,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 110,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมกาแฟคั่วหอมกรุ่น รสเข้มข้นกำลังดี (ร้อน 15 / เย็น 15)",
     descriptionEn: "Fresh soymilk blended with aromatic roasted coffee (Hot 15 / Iced 15)",
     isBeverage: true
@@ -193,7 +214,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 100,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมเผือกหอม หวานมันนุ่มละมุน (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk blended with sweet, creamy aromatic taro (Hot 15 / Iced 15)",
     isBeverage: true
@@ -205,7 +226,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 120,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมโกโก้แท้เข้มข้น หวานมันกลมกล่อม (ร้อน 15 / เย็น 15)",
     descriptionEn: "Soymilk infused with rich dark cocoa powder (Hot 15 / Iced 15)",
     isBeverage: true
@@ -217,7 +238,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 100,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ผสมน้ำขิงแก่แท้ รสชาติเผ็ดร้อน ชุ่มคอ สบายท้อง (ร้อน 15 / เย็น 15)",
     descriptionEn: "Warm soymilk combined with spicy aged ginger tea (Hot 15 / Iced 15)",
     isBeverage: true
@@ -229,7 +250,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "soymilk",
     stock: 110,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ใส่เต้าฮวยเนื้อเนียนนุ่ม ละลายในปาก (ร้อน 15 / เย็น 15)",
     descriptionEn: "Fresh soymilk served with silky soft tofu pudding (Hot 15 / Iced 15)",
     isBeverage: true
@@ -241,7 +262,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "soymilk",
     stock: 90,
-    image: "/src/assets/images/soymilk_glass_1792924697614.jpg",
+    image: soymilkImg,
     descriptionTh: "น้ำเต้าหู้ใส่บัวลอยเผือกแป้งเหนียวนุ่ม หนึบหนับ เคี้ยวเพลิน (ร้อน 25 / เย็น 25)",
     descriptionEn: "Soymilk served with handcrafted chewy sweet taro balls (Hot 25 / Iced 25)",
     isBeverage: true,
@@ -256,7 +277,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "milk",
     stock: 180,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมโคสดแท้ 100% ต้มร้อนๆ หอมกลิ่นนมธรรมชาติ ไม่ผสมน้ำ (ร้อน 20 / เย็น 20)",
     descriptionEn: "100% pure fresh cow milk boiled fresh daily, rich and wholesome (Hot 20 / Iced 20)",
     isBeverage: true,
@@ -269,7 +290,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "milk",
     stock: 160,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดแท้หวานมัน รสกลมกล่อมชื่นใจ (ร้อน 20 / เย็น 20)",
     descriptionEn: "Classic sweet and rich fresh milk (Hot 20 / Iced 20)",
     isBeverage: true
@@ -281,7 +302,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 120,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดแท้ใส่เครื่องธัญพืชรวมมิตร ทั้งลูกเดือย วุ้น สาคู แมงลัก (ร้อน 25 / เย็น 25)",
     descriptionEn: "Fresh milk topped with barley, sago, jelly & basil seeds (Hot 25 / Iced 25)",
     isBeverage: true
@@ -293,7 +314,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 100,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดผสมงาดำคั่วบด รสชาติหอมมันสุขภาพดี (ร้อน 25 / เย็น 25)",
     descriptionEn: "Fresh milk infused with finely ground roasted black sesame (Hot 25 / Iced 25)",
     isBeverage: true
@@ -305,7 +326,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 130,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดแท้ชงไมโลช็อกโกแลตมอลต์ หวานมันเข้มข้น (ร้อน 25 / เย็น 25)",
     descriptionEn: "Fresh milk with chocolate malt Milo powder (Hot 25 / Iced 25)",
     isBeverage: true
@@ -317,7 +338,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 130,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดแท้ผสมผงโอวัลติน หอมกลิ่นมอลต์ (ร้อน 25 / เย็น 25)",
     descriptionEn: "Fresh milk blended with classic sweet Ovaltine malt (Hot 25 / Iced 25)",
     isBeverage: true
@@ -329,7 +350,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 120,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "ชาเขียวนมสดแท้ หอมกลิ่นใบชา นุ่มละมุน (ร้อน 25 / เย็น 25)",
     descriptionEn: "Green tea latte made with 100% fresh cow milk (Hot 25 / Iced 25)",
     isBeverage: true
@@ -341,7 +362,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 150,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "ชาไทยนมสดแท้ หอมใบชาไทยเข้มข้น หวานมัน (ร้อน 25 / เย็น 25)",
     descriptionEn: "Traditional aromatic Thai tea brewed with 100% fresh milk (Hot 25 / Iced 25)",
     isBeverage: true,
@@ -354,7 +375,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 110,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "กาแฟนมนมสดแท้สไตล์ลาเต้ หอมเข้มข้น (ร้อน 25 / เย็น 25)",
     descriptionEn: "Fresh milk coffee latte, rich and invigorating (Hot 25 / Iced 25)",
     isBeverage: true
@@ -366,7 +387,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 100,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดผสมเผือกหอม รสชาติหวานมันละมุนลิ้น (ร้อน 25 / เย็น 25)",
     descriptionEn: "Creamy fresh milk infused with fragrant sweet taro (Hot 25 / Iced 25)",
     isBeverage: true
@@ -378,7 +399,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 120,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "นมสดผสมผงโกโก้ดัตช์แท้ เข้มข้น หวานมันสะใจ (ร้อน 25 / เย็น 25)",
     descriptionEn: "Rich dark cocoa blended with wholesome fresh milk (Hot 25 / Iced 25)",
     isBeverage: true
@@ -390,7 +411,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 110,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "เต้าฮวยถั่วเหลืองเนื้อเนียนละมุน ในนมสดแท้หวานหอม (ร้อน 25 / เย็น 25)",
     descriptionEn: "Silky soft tofu pudding swimming in cold or warm fresh milk (Hot 25 / Iced 25)",
     isBeverage: true
@@ -402,7 +423,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "milk",
     stock: 140,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "เฉาก๊วยแท้เนื้อหนึบหนับ เสิร์ฟในนมสดแท้หวานเย็นชื่นใจ (ร้อน 25 / เย็น 30)",
     descriptionEn: "Chewy grass jelly cubes in fresh milk with brown sugar (Hot 25 / Iced 30)",
     isBeverage: true,
@@ -417,7 +438,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "drinks",
     stock: 180,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "ชาไทยสูตรโบราณช้างเผือก หอมเข้มข้น ชงสดใหม่ (ร้อน 20 / เย็น 25)",
     descriptionEn: "Authentic Thai tea brewed fresh with condensed milk (Hot 20 / Iced 25)",
     isBeverage: true
@@ -429,7 +450,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "drinks",
     stock: 150,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "ชาเขียวไทยหอมกรุ่น หวานมันกลมกล่อม (ร้อน 20 / เย็น 25)",
     descriptionEn: "Thai green tea latte, fragrant and sweet (Hot 20 / Iced 25)",
     isBeverage: true
@@ -441,7 +462,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "drinks",
     stock: 150,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "ไมโลรสช็อกโกแลตมอลต์ยอดนิยม หวานมันเข้มข้น (ร้อน 20 / เย็น 25)",
     descriptionEn: "Classic chocolate malt Milo drink (Hot 20 / Iced 25)",
     isBeverage: true
@@ -453,7 +474,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "drinks",
     stock: 150,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "โอวัลตินรสเข้มข้น หวานมันกลมกล่อม (ร้อน 20 / เย็น 25)",
     descriptionEn: "Traditional Ovaltine malt beverage (Hot 20 / Iced 25)",
     isBeverage: true
@@ -465,7 +486,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "drinks",
     stock: 140,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "โกโก้แท้รสเข้มข้น หอมมันสะใจ (ร้อน 20 / เย็น 25)",
     descriptionEn: "Dark rich chocolate cocoa drink (Hot 20 / Iced 25)",
     isBeverage: true
@@ -477,7 +498,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "drinks",
     stock: 140,
-    image: "/src/assets/images/freshmilk_cup_1792924697554.jpg",
+    image: freshmilkImg,
     descriptionTh: "กาแฟโบราณคั่วเข้มข้น หอมกรุ่น ปลุกพลัง (ร้อน 25 / เย็น 30)",
     descriptionEn: "Traditional Thai roasted dark coffee (Hot 25 / Iced 30)",
     isBeverage: true
@@ -491,7 +512,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 10,
     category: "ginger",
     stock: 150,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "น้ำขิงแก่ต้มสดแท้ รสชาติเผ็ดร้อน ชุ่มคอ สบายท้อง (10 บาท)",
     descriptionEn: "Pure spicy hot ginger tea brewed from aged ginger roots (10 THB)",
     isBeverage: true
@@ -503,7 +524,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "ginger",
     stock: 120,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "น้ำขิงแก่เผ็ดร้อน ใส่ธัญพืช ลูกเดือย สาคู วุ้น (15 บาท)",
     descriptionEn: "Spicy ginger tea loaded with barley, sago, and grains (15 THB)",
     isBeverage: true
@@ -515,7 +536,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 15,
     category: "ginger",
     stock: 140,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "เต้าฮวยถั่วเหลืองเนื้อเนียนนุ่มละมุน เสิร์ฟในน้ำขิงแก่รสเผ็ดร้อน (15 บาท)",
     descriptionEn: "Silky soft tofu pudding (Douhua) in hot spicy ginger syrup (15 THB)",
     badge: "trending"
@@ -527,7 +548,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "ginger",
     stock: 110,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "เต้าฮวยน้ำขิงพร้อมเครื่องธัญพืชแน่นๆ ทั้งลูกเดือย สาคู วุ้น เมล็ดแมงลัก (20 บาท)",
     descriptionEn: "Silky tofu pudding in ginger syrup loaded with assorted healthy grains (20 THB)"
   },
@@ -538,7 +559,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "ginger",
     stock: 100,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "บัวลอยเผือกแป้งเหนียวนุ่มหนึบหนับ เสิร์ฟในน้ำขิงแก่ร้อนๆ (25 บาท)",
     descriptionEn: "Chewy sweet taro balls served in aromatic hot ginger syrup (25 THB)",
     badge: "new"
@@ -552,7 +573,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 20,
     category: "toast",
     stock: 120,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งเตาถ่านกรอบนอกนุ่มใน ทาเนยชุ่มฉ่ำ ราดนมข้นหวานและน้ำตาลทราย (20 บาท)",
     descriptionEn: "Classic crispy grilled bread brushed with rich butter, sweet condensed milk & sugar (20 THB)",
     badge: "trending"
@@ -564,7 +585,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "toast",
     stock: 100,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งทาเนย ราดนมข้นและโรยผงโอวัลตินพูนๆ กรุบกรอบ (25 บาท)",
     descriptionEn: "Buttered toast drizzled with condensed milk & generous Ovaltine powder (25 THB)",
     badge: "new"
@@ -576,7 +597,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "toast",
     stock: 100,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งทาเนย ราดนมข้นและโรยผงไมโลมอลต์หอมหวาน (25 บาท)",
     descriptionEn: "Buttered toast topped with sweet condensed milk & Milo malt powder (25 THB)"
   },
@@ -587,7 +608,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "toast",
     stock: 90,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งทาเนย ราดนมข้นและผงโกโก้เข้มข้น หอมมัน (25 บาท)",
     descriptionEn: "Buttered toast with condensed milk and rich dark cocoa powder (25 THB)"
   },
@@ -598,7 +619,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "toast",
     stock: 90,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งทาเนย ราดแยมสตรอเบอรี่ฉ่ำๆ เปรี้ยวอมหวาน (25 บาท)",
     descriptionEn: "Crispy buttered toast with sweet-tangy strawberry jam spread (25 THB)"
   },
@@ -609,7 +630,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "toast",
     stock: 90,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งทาเนย ราดแยมบลูเบอรี่เข้มข้น หอมผลไม้เบอร์รี่ (25 บาท)",
     descriptionEn: "Crispy buttered toast drizzled with rich blueberry spread (25 THB)"
   },
@@ -620,7 +641,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 25,
     category: "toast",
     stock: 90,
-    image: "/src/assets/images/toast_sweet_thai_1792924698365.jpg",
+    image: toastImg,
     descriptionTh: "ขนมปังปิ้งทาเนย ราดซอสช็อกโกแลตเข้มข้นเยิ้มๆ (25 บาท)",
     descriptionEn: "Crispy buttered toast covered with decadent chocolate fudge (25 THB)"
   },
@@ -633,7 +654,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 200,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "เมล็ดแมงลักแช่น้ำ พองตัวนุ่มกรุบ มีกากใยสูง ดีต่อระบบขับถ่าย (+5 บาท)",
     descriptionEn: "Plump basil seeds, rich in fiber and refreshing (+5 THB)"
   },
@@ -644,7 +665,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 200,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "เม็ดสาคูต้มสุกใส เม็ดนุ่มหนึบหนับ เคี้ยวเพลิน (+5 บาท)",
     descriptionEn: "Tender and chewy translucent sago pearls (+5 THB)"
   },
@@ -655,7 +676,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 180,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "ข้าวบาร์เลย์ต้มสุก เม็ดนุ่มมัน มีคุณค่าทางโภชนาการสูง (+5 บาท)",
     descriptionEn: "Cooked wholesome pearl barley grains (+5 THB)"
   },
@@ -666,7 +687,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 180,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "วุ้นใสเคี้ยวกรุบกรอบ เพิ่มรสสัมผัสชื่นใจ (+5 บาท)",
     descriptionEn: "Clear crisp agar jelly cubes (+5 THB)"
   },
@@ -677,7 +698,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 150,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "ฟองเต้าหู้สด แผ่นบางนุ่ม หอมมันโปรตีนสูง (+5 บาท)",
     descriptionEn: "Fresh delicate soybean curd skin sheet (+5 THB)"
   },
@@ -688,7 +709,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 180,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "ไข่มุกสีดำเหนียวนุ่ม หนึบหนับ เคี้ยวเพลิน (+5 บาท)",
     descriptionEn: "Chewy sweet black tapioca boba pearls (+5 THB)"
   },
@@ -699,7 +720,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 160,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "เต้าฮวยถั่วเหลืองเนื้อเนียนละมุนลิ้น ละลายในปาก (+5 บาท)",
     descriptionEn: "Silky soft soybean tofu pudding scoop (+5 THB)"
   },
@@ -710,7 +731,7 @@ const INITIAL_PRODUCTS: Product[] = [
     price: 5,
     category: "toppings",
     stock: 170,
-    image: "/src/assets/images/ginger_tea_tofu_1792924697834.jpg",
+    image: gingerImg,
     descriptionTh: "เฉาก๊วยแท้เนื้อเด้งหนึบ หอมสมุนไพรจีน ช่วยคลายร้อน (+5 บาท)",
     descriptionEn: "Cooling chewy authentic grass jelly cubes (+5 THB)"
   },
@@ -757,10 +778,18 @@ const DEFAULT_USER: UserProfile = {
   uid: "admin-demo-id",
   email: "admin@haiyasoymilk.com",
   displayName: "Admin Chiang Mai",
-  photoURL: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150",
+  photoURL: "/images/patongko-soy.png",
   isAdmin: true,
   provider: "email"
 };
+
+export interface StockConflict {
+  productId: string;
+  nameTh: string;
+  nameEn: string;
+  requested: number;
+  available: number;
+}
 
 // Initialize LocalStorage Database Simulator
 class FirebaseFirestoreSimulator {
@@ -793,13 +822,19 @@ class FirebaseFirestoreSimulator {
         const parsed = JSON.parse(storedProducts);
         const hasSnack = parsed.some((p: any) => p.id === 'snack-1');
         if (!hasSnack) forceRefresh = true;
-      } catch (e) {
+      } catch {
         forceRefresh = true;
       }
     }
 
     if (storedProducts && !forceRefresh) {
-      this.products = JSON.parse(storedProducts);
+      const parsedProducts = JSON.parse(storedProducts) as Product[];
+      // Migrate raw /src/assets/images/... paths to Vite-bundled asset URLs
+      this.products = parsedProducts.map((p) => ({
+        ...p,
+        image: resolveBundledImage(p.image),
+      }));
+      this.saveProducts();
     } else {
       this.products = INITIAL_PRODUCTS;
       this.saveProducts();
@@ -981,24 +1016,436 @@ class FirebaseFirestoreSimulator {
     };
   }
 
+  // STOCK MANAGEMENT APIS (Atomic Validation, Deduction, Restock & Restore)
+  public validateCartStock(
+    items: { product?: Product; productId?: string; quantity: number }[]
+  ): { ok: boolean; conflicts: StockConflict[] } {
+    const requestedByProduct = new Map<string, number>();
+    items.forEach((item) => {
+      const pid = item.product?.id || item.productId;
+      if (!pid) return;
+      requestedByProduct.set(pid, (requestedByProduct.get(pid) || 0) + item.quantity);
+    });
+
+    const conflicts: StockConflict[] = [];
+    requestedByProduct.forEach((requested, productId) => {
+      const prod = this.products.find((p) => p.id === productId);
+      const available = prod ? Math.max(0, prod.stock) : 0;
+      if (!prod || available < requested) {
+        conflicts.push({
+          productId,
+          nameTh: prod?.nameTh || productId,
+          nameEn: prod?.nameEn || productId,
+          requested,
+          available,
+        });
+      }
+    });
+
+    return { ok: conflicts.length === 0, conflicts };
+  }
+
+  public async deductStockForOrder(
+    items: { productId: string; quantity: number }[]
+  ): Promise<{ ok: boolean; conflicts: StockConflict[] }> {
+    const validation = this.validateCartStock(items);
+    if (!validation.ok) {
+      return validation;
+    }
+
+    const deductions = new Map<string, number>();
+    items.forEach((item) => {
+      deductions.set(
+        item.productId,
+        (deductions.get(item.productId) || 0) + item.quantity
+      );
+    });
+
+    this.products = this.products.map((p) => {
+      const dec = deductions.get(p.id);
+      if (!dec) return p;
+      return { ...p, stock: Math.max(0, p.stock - dec) };
+    });
+    this.saveProducts();
+
+    this.logFirestoreOp(
+      `runTransaction(stockDeduction, ${deductions.size} SKUs)`,
+      `await runTransaction(db, async (tx) => { /* decremented ${deductions.size} product docs */ });`
+    );
+
+    return { ok: true, conflicts: [] };
+  }
+
+  public async restockProduct(
+    productId: string,
+    amount: number,
+    mode: 'delta' | 'set' = 'delta'
+  ): Promise<Product | null> {
+    const idx = this.products.findIndex((p) => p.id === productId);
+    if (idx === -1) return null;
+
+    const currentStock = this.products[idx].stock;
+    const nextStock =
+      mode === 'set'
+        ? Math.max(0, Math.round(amount))
+        : Math.max(0, currentStock + Math.round(amount));
+
+    this.products[idx] = { ...this.products[idx], stock: nextStock };
+    this.saveProducts();
+
+    this.logFirestoreOp(
+      `updateDoc(doc(db, "products", "${productId}"), { stock: ${nextStock} })`,
+      `await updateDoc(doc(db, "products", "${productId}"), { stock: ${nextStock} });`
+    );
+
+    return this.products[idx];
+  }
+
+  public async bulkRestockLowStock(
+    threshold: number = 15,
+    targetStock: number = 100
+  ): Promise<number> {
+    let updatedCount = 0;
+    this.products = this.products.map((p) => {
+      if (p.stock <= threshold) {
+        updatedCount += 1;
+        return { ...p, stock: Math.max(targetStock, p.stock) };
+      }
+      return p;
+    });
+
+    if (updatedCount > 0) {
+      this.saveProducts();
+      this.logFirestoreOp(
+        `writeBatch(restockLowStock: ${updatedCount} items -> ${targetStock})`,
+        `await batch.commit(); // Restocked ${updatedCount} products to ${targetStock} units`
+      );
+    }
+
+    return updatedCount;
+  }
+
+  public async restoreStockForOrder(orderId: string): Promise<boolean> {
+    const order = this.orders.find((o) => o.id === orderId);
+    if (!order) return false;
+
+    const restores = new Map<string, number>();
+    order.items.forEach((it) => {
+      restores.set(it.productId, (restores.get(it.productId) || 0) + it.quantity);
+    });
+
+    this.products = this.products.map((p) => {
+      const inc = restores.get(p.id);
+      return inc ? { ...p, stock: p.stock + inc } : p;
+    });
+    this.saveProducts();
+
+    this.logFirestoreOp(
+      `restoreStock(order "${orderId}")`,
+      `await runTransaction(db, async (tx) => { /* restored stock for order ${orderId} */ });`
+    );
+    return true;
+  }
+
+  private seedSixMonthDemoOrdersIfEmpty(user: UserProfile) {
+    const existingForUser = this.orders.filter((o) => o.userId === user.uid);
+    if (existingForUser.length > 0) return;
+
+    const now = new Date();
+    const makeDateInMonthOffset = (monthsAgo: number, day: number, hour: number) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - monthsAgo, day, hour, 15, 0);
+      return d.toISOString();
+    };
+
+    const sampleOrders: Order[] = [
+      {
+        id: `${user.uid.slice(0, 4)}-m5-1`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'soymilk-1',
+            nameTh: 'น้ำเต้าหู้ธรรมดา',
+            nameEn: 'Plain Soymilk',
+            price: 10,
+            quantity: 2,
+            vesselDiscount: true,
+            options: { temperature: 'hot', toppings: 'none' },
+          },
+          {
+            productId: 'snack-1',
+            nameTh: 'ปาท่องโก๋',
+            nameEn: 'Chinese Doughnut (Pa Thong Ko)',
+            price: 5,
+            quantity: 4,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 40,
+        discount: 4,
+        total: 36,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(5, 12, 8),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m4-1`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'soymilk-2',
+            nameTh: 'เต้าหู้ทรงเครื่อง',
+            nameEn: 'Soymilk with Grains',
+            price: 15,
+            quantity: 2,
+            vesselDiscount: false,
+            options: { temperature: 'hot', toppings: 'with' },
+          },
+          {
+            productId: 'snack-2',
+            nameTh: 'ขนมปังสังขยา',
+            nameEn: 'Custard Bread Set',
+            price: 30,
+            quantity: 1,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 60,
+        discount: 0,
+        total: 60,
+        paymentMethod: 'cash',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(4, 9, 7),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m4-2`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'ginger-3',
+            nameTh: 'เต้าฮวยน้ำขิง',
+            nameEn: 'Tofu Pudding in Ginger Syrup',
+            price: 15,
+            quantity: 2,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 30,
+        discount: 0,
+        total: 30,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(4, 21, 18),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m3-1`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'soymilk-4',
+            nameTh: 'เต้าหู้งาดำ',
+            nameEn: 'Black Sesame Soymilk',
+            price: 15,
+            quantity: 2,
+            vesselDiscount: true,
+            options: { temperature: 'hot', toppings: 'with' },
+          },
+          {
+            productId: 'toast-1',
+            nameTh: 'เนยนมน้ำตาล',
+            nameEn: 'Butter Milk & Sugar Toast',
+            price: 20,
+            quantity: 1,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 50,
+        discount: 4,
+        total: 46,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(3, 14, 19),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m2-1`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'soymilk-2',
+            nameTh: 'เต้าหู้ทรงเครื่อง',
+            nameEn: 'Soymilk with Grains',
+            price: 15,
+            quantity: 2,
+            vesselDiscount: true,
+            options: { temperature: 'cold', toppings: 'with' },
+          },
+          {
+            productId: 'snack-1',
+            nameTh: 'ปาท่องโก๋',
+            nameEn: 'Chinese Doughnut (Pa Thong Ko)',
+            price: 5,
+            quantity: 6,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 60,
+        discount: 4,
+        total: 56,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(2, 6, 8),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m2-2`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'milk-8',
+            nameTh: 'นมสดชาเย็น',
+            nameEn: 'Thai Tea Fresh Milk',
+            price: 25,
+            quantity: 2,
+            vesselDiscount: false,
+            options: { temperature: 'cold', toppings: 'none' },
+          },
+        ],
+        subtotal: 50,
+        discount: 0,
+        total: 50,
+        paymentMethod: 'cash',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(2, 17, 17),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m2-3`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'bag-1',
+            nameTh: 'ถุงผ้าทอลายเชียงใหม่วัวลาย (สีเงินคลาสสิก)',
+            nameEn: 'Wua Lai Silver Tradition Thermal Bag',
+            price: 180,
+            quantity: 1,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 180,
+        discount: 0,
+        total: 180,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(2, 24, 9),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m1-1`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'soymilk-4',
+            nameTh: 'เต้าหู้งาดำ',
+            nameEn: 'Black Sesame Soymilk',
+            price: 15,
+            quantity: 3,
+            vesselDiscount: true,
+            options: { temperature: 'hot', toppings: 'with' },
+          },
+          {
+            productId: 'snack-1',
+            nameTh: 'ปาท่องโก๋',
+            nameEn: 'Chinese Doughnut (Pa Thong Ko)',
+            price: 5,
+            quantity: 5,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 70,
+        discount: 6,
+        total: 64,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(1, 5, 7),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m1-2`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'toast-7',
+            nameTh: 'เนยนมช็อกโกแลต',
+            nameEn: 'Butter Milk Chocolate Toast',
+            price: 25,
+            quantity: 2,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 50,
+        discount: 0,
+        total: 50,
+        paymentMethod: 'cash',
+        status: 'completed',
+        createdAt: makeDateInMonthOffset(1, 18, 20),
+      },
+      {
+        id: `${user.uid.slice(0, 4)}-m0-1`,
+        userId: user.uid,
+        userEmail: user.email,
+        items: [
+          {
+            productId: 'soymilk-2',
+            nameTh: 'เต้าหู้ทรงเครื่อง',
+            nameEn: 'Soymilk with Grains',
+            price: 15,
+            quantity: 2,
+            vesselDiscount: true,
+            options: { temperature: 'hot', toppings: 'with' },
+          },
+          {
+            productId: 'snack-2',
+            nameTh: 'ขนมปังสังขยา',
+            nameEn: 'Custard Bread Set',
+            price: 30,
+            quantity: 1,
+            vesselDiscount: false,
+          },
+        ],
+        subtotal: 60,
+        discount: 4,
+        total: 56,
+        paymentMethod: 'promptpay',
+        status: 'completed',
+        createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+      },
+    ];
+
+    this.orders = [...sampleOrders.reverse(), ...this.orders];
+    this.saveOrders();
+  }
+
   // MOCK AUTHENTICATION (02Auth)
   public getCurrentUser(): UserProfile | null {
     return this.currentUser;
   }
 
-  public async loginWithEmail(email: string, pass: string): Promise<UserProfile> {
+  public async loginWithEmail(email: string, _pass: string): Promise<UserProfile> {
     const isDemoAdmin = email === 'admin@haiyasoymilk.com' || email.includes('admin');
     const user: UserProfile = {
-      uid: isDemoAdmin ? "admin-demo-id" : "user_" + Math.random().toString(36).substring(2, 9),
+      uid: isDemoAdmin ? "admin-demo-id" : "user_" + email.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12),
       email: email,
       displayName: isDemoAdmin ? "Admin Chiang Mai" : email.split('@')[0],
-      photoURL: isDemoAdmin 
-        ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150"
-        : "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=150",
+      photoURL: "/images/patongko-soy.png",
       isAdmin: isDemoAdmin,
       provider: 'email'
     };
     this.currentUser = user;
+    this.seedSixMonthDemoOrdersIfEmpty(user);
     this.saveUser();
     this.logFirestoreOp(`Auth: Login (${email})`, `await signInWithEmailAndPassword(auth, "${email}", "******");`);
     return user;
@@ -1006,14 +1453,15 @@ class FirebaseFirestoreSimulator {
 
   public async loginWithGoogle(): Promise<UserProfile> {
     const user: UserProfile = {
-      uid: "google_" + Math.random().toString(36).substring(2, 9),
+      uid: "google-demo-traveler",
       email: "lanna.traveler@gmail.com",
       displayName: "Lanna Traveler",
-      photoURL: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=150",
+      photoURL: "/images/patongko-soy.png",
       isAdmin: false,
       provider: 'google'
     };
     this.currentUser = user;
+    this.seedSixMonthDemoOrdersIfEmpty(user);
     this.saveUser();
     this.logFirestoreOp(`Auth: Google Login`, `await signInWithPopup(auth, new GoogleAuthProvider());`);
     return user;
@@ -1021,14 +1469,15 @@ class FirebaseFirestoreSimulator {
 
   public async loginWithApple(): Promise<UserProfile> {
     const user: UserProfile = {
-      uid: "apple_" + Math.random().toString(36).substring(2, 9),
+      uid: "apple-demo-local",
       email: "chiangmai.local@apple.com",
       displayName: "Lanna Local",
-      photoURL: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=150",
+      photoURL: "/images/patongko-soy.png",
       isAdmin: false,
       provider: 'apple'
     };
     this.currentUser = user;
+    this.seedSixMonthDemoOrdersIfEmpty(user);
     this.saveUser();
     this.logFirestoreOp(`Auth: Apple Login`, `await signInWithPopup(auth, new OAuthProvider('apple.com'));`);
     return user;
@@ -1036,14 +1485,15 @@ class FirebaseFirestoreSimulator {
 
   public async loginWithLINE(): Promise<UserProfile> {
     const user: UserProfile = {
-      uid: "line_" + Math.random().toString(36).substring(2, 9),
+      uid: "line-demo-friend",
       email: "chiangmai.friend@line.me",
       displayName: "LINE Member Chiang Mai",
-      photoURL: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150",
+      photoURL: "/images/patongko-soy.png",
       isAdmin: false,
       provider: 'line'
     };
     this.currentUser = user;
+    this.seedSixMonthDemoOrdersIfEmpty(user);
     this.saveUser();
     this.logFirestoreOp(`Auth: LINE OAuth Login`, `await signInWithPopup(auth, new OAuthProvider('line.me'));`);
     return user;
@@ -1051,14 +1501,15 @@ class FirebaseFirestoreSimulator {
 
   public async loginWithFacebook(): Promise<UserProfile> {
     const user: UserProfile = {
-      uid: "facebook_" + Math.random().toString(36).substring(2, 9),
+      uid: "facebook-demo-foodie",
       email: "wualai.foodie@facebook.com",
       displayName: "Chiang Mai Foodie",
-      photoURL: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&q=80&w=150",
+      photoURL: "/images/patongko-soy.png",
       isAdmin: false,
       provider: 'facebook'
     };
     this.currentUser = user;
+    this.seedSixMonthDemoOrdersIfEmpty(user);
     this.saveUser();
     this.logFirestoreOp(`Auth: Facebook OAuth Login`, `await signInWithPopup(auth, new FacebookAuthProvider());`);
     return user;
@@ -1066,6 +1517,7 @@ class FirebaseFirestoreSimulator {
 
   public async quickAdminDemo(): Promise<UserProfile> {
     this.currentUser = DEFAULT_USER;
+    this.seedSixMonthDemoOrdersIfEmpty(DEFAULT_USER);
     this.saveUser();
     this.logFirestoreOp(`Auth: Admin Demo Access`, `// Quick Bypass Auth for demo administration\nconst user = await signInWithEmailAndPassword(auth, "admin@haiyasoymilk.com", "admin123");`);
     return DEFAULT_USER;

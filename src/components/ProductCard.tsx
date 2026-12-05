@@ -1,20 +1,23 @@
 import React from 'react';
-import { Heart, ShoppingBag, Flame, Sparkles } from 'lucide-react';
+import { Heart, ShoppingBag, Flame, Sparkles, AlertTriangle } from 'lucide-react';
 import { Product } from '../lib/types';
 import { Language, translations } from '../lib/translations';
+import { triggerHaptic } from '../lib/haptics';
 
 export interface ProductCardProps {
   product: Product;
   isSimple?: boolean;
   lang: Language;
   isFavorite: boolean;
+  isHighlighted?: boolean;
   onToggleFavorite: (productId: string, e: React.MouseEvent) => void;
   onAddToCart: (product: Product) => void;
+  inCartQty?: number;
   bevOptions?: {
     temperature?: 'hot' | 'cold';
     toppings?: 'none' | 'with';
   };
-  onOptionChange?: (productId: string, key: 'temperature' | 'toppings', value: any) => void;
+  onOptionChange?: (productId: string, key: 'temperature' | 'toppings', value: 'hot' | 'cold' | 'none' | 'with') => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -22,18 +25,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   isSimple = false,
   lang,
   isFavorite,
+  isHighlighted = false,
   onToggleFavorite,
   onAddToCart,
+  inCartQty = 0,
   bevOptions = { temperature: 'hot', toppings: 'none' },
   onOptionChange,
 }) => {
   const t = translations[lang];
   const isDrink = product.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(product.category);
+  const remainingStock = Math.max(0, product.stock - inCartQty);
+  const isOutOfStock = product.stock <= 0;
+  const isMaxedInCart = product.stock > 0 && remainingStock <= 0;
+  const isLowStock = product.stock > 0 && product.stock <= 10;
 
   return (
     <div 
+      id={`product-card-${product.id}`}
       className={`liquid-glass-card rounded-3xl p-4 flex flex-col justify-between transition-all duration-200 hover:shadow-xl relative group ${
         isSimple ? 'border-2 border-slate-200 dark:border-slate-700 p-5' : ''
+      } ${isOutOfStock ? 'opacity-80' : ''} ${
+        isHighlighted ? 'ring-2 ring-rose-500 shadow-xl shadow-rose-500/20' : ''
       }`}
     >
       <div className="space-y-3">
@@ -42,7 +54,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <img 
             src={product.image} 
             alt={lang === 'th' ? product.nameTh : product.nameEn} 
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className={`w-full h-full object-cover transition-transform duration-500 ${
+              isOutOfStock ? 'grayscale contrast-75' : 'group-hover:scale-105'
+            }`}
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -53,6 +67,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               }
             }}
           />
+
+          {/* Out of Stock Overlay */}
+          {isOutOfStock && (
+            <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center z-10">
+              <span className="px-3.5 py-1.5 rounded-2xl bg-rose-600 text-white text-xs font-black tracking-wide shadow-lg border border-white/25">
+                {lang === 'th' ? 'สินค้าหมดชั่วคราว' : 'Out of Stock'}
+              </span>
+            </div>
+          )}
 
           {/* Visual New / Trending Badge */}
           {product.badge === 'trending' && (
@@ -70,10 +93,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
 
           {/* Low Stock Warning */}
-          {product.stock <= 5 && (
+          {isLowStock && (
             <span 
-              className={`absolute ${product.badge ? 'top-10' : 'top-2.5'} left-2.5 z-10 bg-rose-600/90 text-white text-[9px] font-black px-2 py-0.5 rounded-lg shadow-sm backdrop-blur-xs tabular-nums`}
+              className={`absolute ${product.badge ? 'top-10' : 'top-2.5'} left-2.5 z-10 bg-amber-500/95 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded-lg shadow-sm backdrop-blur-xs tabular-nums flex items-center gap-1`}
             >
+              <AlertTriangle className="w-2.5 h-2.5" />
               {lang === 'th' ? `เหลือ ${product.stock} ชิ้น` : `${product.stock} left`}
             </span>
           )}
@@ -81,10 +105,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {/* Favorite Toggle Button */}
           <button
             type="button"
-            onClick={(e) => onToggleFavorite(product.id, e)}
+            onClick={(e) => {
+              triggerHaptic('light');
+              onToggleFavorite(product.id, e);
+            }}
             title={isFavorite ? (lang === 'th' ? "ลบออกจากรายการโปรด" : "Remove from favorites") : (lang === 'th' ? "เพิ่มในรายการโปรด" : "Add to favorites")}
             aria-label={isFavorite ? "Favorited" : "Add to favorites"}
-            className={`absolute top-2 right-2 z-10 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-75 shadow-md cursor-pointer ${
+            className={`absolute top-2 right-2 z-20 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-75 shadow-md cursor-pointer ${
               isFavorite
                 ? 'bg-rose-500 text-white shadow-rose-500/30 ring-2 ring-white/60 dark:ring-slate-900/60'
                 : 'bg-white/85 dark:bg-slate-900/85 text-slate-500 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-900'
@@ -100,6 +127,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <h4 className={`font-black text-slate-800 dark:text-white leading-tight ${isSimple ? 'text-lg' : 'text-sm'}`}>
               {lang === 'th' ? product.nameTh : product.nameEn}
             </h4>
+            {inCartQty > 0 && (
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap flex-shrink-0">
+                {inCartQty} {lang === 'th' ? 'ในตะกร้า' : 'in cart'}
+              </span>
+            )}
           </div>
 
           {product.descriptionTh && (
@@ -118,7 +150,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <div className="flex bg-white/90 dark:bg-slate-900/90 p-0.5 rounded-lg border border-slate-200/70 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => onOptionChange(product.id, 'temperature', 'hot')}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOptionChange(product.id, 'temperature', 'hot');
+                  }}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
                     bevOptions.temperature === 'hot'
                       ? 'bg-rose-500 text-white shadow-xs'
@@ -129,7 +164,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOptionChange(product.id, 'temperature', 'cold')}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOptionChange(product.id, 'temperature', 'cold');
+                  }}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
                     bevOptions.temperature === 'cold'
                       ? 'bg-rose-500 text-white shadow-xs'
@@ -147,7 +185,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <div className="flex bg-white/90 dark:bg-slate-900/90 p-0.5 rounded-lg border border-slate-200/70 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => onOptionChange(product.id, 'toppings', 'none')}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOptionChange(product.id, 'toppings', 'none');
+                  }}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
                     bevOptions.toppings === 'none'
                       ? 'bg-rose-500 text-white shadow-xs'
@@ -158,7 +199,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOptionChange(product.id, 'toppings', 'with')}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOptionChange(product.id, 'toppings', 'with');
+                  }}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
                     bevOptions.toppings === 'with'
                       ? 'bg-rose-500 text-white shadow-xs'
@@ -179,19 +223,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-xl' : 'text-base'}`}>
             ฿{product.price}
           </span>
+          <span className="block text-[10px] font-semibold text-slate-400 tabular-nums">
+            {isOutOfStock
+              ? lang === 'th' ? 'หมดสต็อก' : 'Sold out'
+              : lang === 'th' ? `คงเหลือ ${remainingStock}` : `${remainingStock} avail`}
+          </span>
         </div>
         <button
           id={`add-btn-${product.id}`}
           type="button"
-          onClick={() => onAddToCart(product)}
-          className={`min-h-[42px] px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-black text-xs transition-all active:scale-95 shadow-md shadow-rose-500/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-            isSimple ? 'text-sm min-h-[48px] py-3 px-5 rounded-2xl' : ''
-          }`}
+          disabled={isOutOfStock || isMaxedInCart}
+          onClick={() => {
+            if (isOutOfStock || isMaxedInCart) {
+              triggerHaptic('warning');
+              return;
+            }
+            triggerHaptic('medium');
+            onAddToCart(product);
+          }}
+          className={`min-h-[42px] px-4 py-2 rounded-xl font-black text-xs transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            isOutOfStock || isMaxedInCart
+              ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+              : 'bg-rose-500 hover:bg-rose-600 text-white active:scale-95 shadow-md shadow-rose-500/20 cursor-pointer'
+          } ${isSimple ? 'text-sm min-h-[48px] py-3 px-5 rounded-2xl' : ''}`}
         >
           <ShoppingBag className="w-3.5 h-3.5" />
-          <span>{t.addToCart}</span>
+          <span>
+            {isOutOfStock
+              ? lang === 'th' ? 'หมด' : 'Sold Out'
+              : isMaxedInCart
+              ? lang === 'th' ? 'ครบจำนวน' : 'Max in Cart'
+              : t.addToCart}
+          </span>
         </button>
       </div>
     </div>
   );
 };
+

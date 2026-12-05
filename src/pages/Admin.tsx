@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Database, RefreshCw, Layers, Terminal, LayoutGrid, Plus, Edit2, Trash2, 
-  Save, X, ShieldAlert, CheckCircle, Play, AlertCircle, Trash, Code, Check,
-  QrCode, MapPin, Sparkles, Settings
+  ShieldAlert, CheckCircle, Play, AlertCircle, Trash, Code,
+  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { db } from '../lib/firebaseMock';
-import { Product, Category, UserProfile } from '../lib/types';
+import { Product, Category, UserProfile, Order } from '../lib/types';
 import { ImageUploader } from '../components/ImageUploader';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { StoreSettingsModal } from '../components/StoreSettingsModal';
 import { MapEditModal } from '../components/MapEditModal';
+import { triggerHaptic } from '../lib/haptics';
+import { getAgenticStockInsights } from '../lib/smartAgent';
 
 interface AdminProps {
   lang: Language;
@@ -21,13 +23,15 @@ interface AdminProps {
 
 export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest, onRefreshProducts }) => {
   const t = translations[lang];
-  const [activeTab, setActiveTab] = useState<'inventory' | 'migration'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'orders' | 'migration'>('inventory');
   
-  // Inventory State
+  // Inventory & Stock State
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string>('');
 
@@ -52,23 +56,29 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
 
+  const fetchProducts = useCallback(async () => {
+    const data = await db.collection('products').get() as Product[];
+    setProducts(data);
+  }, []);
+
+  const fetchOrders = useCallback(async () => {
+    const data = await db.collection('orders').get() as Order[];
+    setOrders(data);
+  }, []);
+
   useEffect(() => {
     fetchProducts();
+    fetchOrders();
     setMigrated(db.isDatabaseMigrated());
     setMigrationLogs(db.getMigrationLogs());
     setFirestoreLogs(db.getFirestoreLogs());
     
-    // Set up polling for firestore logs to keep it live
+    // Set up polling for firestore logs and live stock/orders sync
     const interval = setInterval(() => {
       setFirestoreLogs(db.getFirestoreLogs());
     }, 1000);
     return () => clearInterval(interval);
-  }, []);
-
-  const fetchProducts = async () => {
-    const data = await db.collection('products').get() as Product[];
-    setProducts(data);
-  };
+  }, [fetchProducts, fetchOrders]);
 
   const handleEditClick = (product: Product) => {
     setEditingId(product.id);
@@ -149,7 +159,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
       price: Number(formPrice),
       stock: Number(formStock),
       category: formCategory,
-      image: formImage || "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&q=80&w=400",
+      image: formImage || "/images/patongko-soy.png",
       descriptionTh: formDescTh || "เพิ่มโดยผู้ดูแลระบบ",
       descriptionEn: formDescEn || "Added by administrator"
     };
@@ -205,6 +215,71 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     setFirestoreLogs([]);
   };
 
+  const handleQuickRestock = async (productId: string, delta: number) => {
+    triggerHaptic('light');
+    await db.restockProduct(productId, delta, 'delta');
+    await fetchProducts();
+    onRefreshProducts();
+  };
+
+  const handleBulkRestockLow = async () => {
+    const updated = await db.bulkRestockLowStock(15, 100);
+    if (updated > 0) {
+      triggerHaptic('success');
+      await fetchProducts();
+      onRefreshProducts();
+      showToast(
+        lang === 'th'
+          ? `เติมสต็อกอัตโนมัติสำเร็จ ${updated} รายการ (ขั้นต่ำ 100 ชิ้น)`
+          : `Auto-restocked ${updated} low-stock items to 100 units!`
+      );
+    } else {
+      triggerHaptic('light');
+      showToast(
+        lang === 'th'
+          ? 'สต็อกทุกรายการอยู่ในเกณฑ์พร้อมขายแล้ว'
+          : 'All menu items already have healthy stock levels.'
+      );
+    }
+  };
+
+  const handleOrderStatusChange = async (orderId: string, status: Order['status']) => {
+    triggerHaptic('medium');
+    await db.collection('orders').doc(orderId).set({ status });
+    await fetchOrders();
+    showToast(
+      lang === 'th'
+        ? `อัปเดตสถานะออเดอร์ #${orderId} เป็น "${status}"`
+        : `Updated order #${orderId} to "${status}"`
+    );
+  };
+
+  const handleCancelOrderAndRestoreStock = async (orderId: string) => {
+    triggerHaptic('warning');
+    await db.restoreStockForOrder(orderId);
+    await db.collection('orders').doc(orderId).delete();
+    await Promise.all([fetchOrders(), fetchProducts()]);
+    onRefreshProducts();
+    showToast(
+      lang === 'th'
+        ? `ยกเลิกออเดอร์ #${orderId} และคืนสต็อกเรียบร้อยแล้ว`
+        : `Cancelled order #${orderId} and restored inventory stock!`
+    );
+  };
+
+  const stockInsights = useMemo(
+    () => getAgenticStockInsights(products, orders, 15),
+    [products, orders]
+  );
+
+  const stockStats = useMemo(() => {
+    const total = products.length;
+    const out = products.filter((p) => p.stock <= 0).length;
+    const low = products.filter((p) => p.stock > 0 && p.stock <= 15).length;
+    const healthy = Math.max(0, total - out - low);
+    return { total, out, low, healthy };
+  }, [products]);
+
   // Auth Gate
   if (!currentUser || !currentUser.isAdmin) {
     return (
@@ -234,7 +309,13 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     const matchSearch = p.nameTh.toLowerCase().includes(search.toLowerCase()) || 
                         p.nameEn.toLowerCase().includes(search.toLowerCase());
     const matchCat = catFilter === 'all' || p.category === catFilter;
-    return matchSearch && matchCat;
+    const matchStock =
+      stockFilter === 'all'
+        ? true
+        : stockFilter === 'out'
+        ? p.stock <= 0
+        : p.stock > 0 && p.stock <= 15;
+    return matchSearch && matchCat && matchStock;
   });
 
   return (
@@ -248,7 +329,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
       )}
 
       {/* Header Panel */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300">
+      <div className="liquid-glass-card rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300">
         <div className="flex items-center gap-4">
           <div className="p-3.5 bg-rose-500/10 text-rose-500 rounded-2xl">
             <Database className="w-6 h-6" />
@@ -259,17 +340,21 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1 mt-0.5">
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Firebase Firestore: Active (Simulated)
+              Firebase Firestore & Live Stock Engine
             </p>
           </div>
         </div>
 
         {/* Tab Controls & Quick Tool Actions */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50">
+          <div className="flex flex-wrap bg-slate-100/80 dark:bg-slate-950/80 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 gap-1">
             <button
-              onClick={() => setActiveTab('inventory')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTab('inventory');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 activeTab === 'inventory'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -279,8 +364,31 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
               <span>{t.inventoryTitle}</span>
             </button>
             <button
-              onClick={() => setActiveTab('migration')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTab('orders');
+                fetchOrders();
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                activeTab === 'orders'
+                  ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 text-rose-500" />
+              <span>{lang === 'th' ? 'ออเดอร์ & คืนสต็อก' : 'Orders & Restore'}</span>
+              <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-500 tabular-nums">
+                {orders.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTab('migration');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 activeTab === 'migration'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -316,97 +424,320 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
         </div>
       </div>
 
-      {/* INVENTORY TAB */}
+      {/* INVENTORY & STOCK MANAGEMENT TAB */}
       {activeTab === 'inventory' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* Left/Middle Column: List of Products */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-xl border border-slate-100 dark:border-slate-800 transition-all duration-300">
-              {/* Search & Filter Bar */}
-              <div className="flex flex-col sm:flex-row gap-3 mb-4">
-                <input
-                  type="text"
-                  placeholder={lang === 'th' ? "ค้นหาเมนู..." : "Search menu..."}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="flex-1 px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-800 dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20"
-                />
-                <select
-                  value={catFilter}
-                  onChange={(e) => setCatFilter(e.target.value)}
-                  className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-800 dark:text-white text-xs focus:outline-none"
-                >
-                  <option value="all">{lang === 'th' ? "ทุกหมวดหมู่" : "All Categories"}</option>
-                  <option value="snacks">{t.catSnacks}</option>
-                  <option value="soymilk">{t.catSoymilk}</option>
-                  <option value="milk">{t.catMilk}</option>
-                  <option value="drinks">{t.catDrinks}</option>
-                  <option value="ginger">{t.catGinger}</option>
-                  <option value="toast">{t.catToast}</option>
-                  <option value="sauces">{t.catSauces}</option>
-                  <option value="toppings">{t.catToppings}</option>
-                  <option value="bags">{t.catBags}</option>
-                  <option value="donuts">{t.catDonuts}</option>
-                  <option value="beverages">{t.catBeverages}</option>
-                  <option value="desserts">{t.catDesserts}</option>
-                </select>
+        <div className="space-y-6">
+          {/* Stock KPI Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="liquid-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                <Package className="w-3.5 h-3.5 text-slate-500" />
+                <span>{lang === 'th' ? 'รายการสินค้าทั้งหมด' : 'Total SKUs'}</span>
               </div>
-
-              {/* Product Grid List */}
-              <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
-                {filteredProducts.map((p) => (
-                  <div 
-                    key={p.id} 
-                    className={`p-3 rounded-2xl border flex items-center gap-3 transition-all ${
-                      editingId === p.id 
-                        ? 'border-rose-500 bg-rose-500/5' 
-                        : 'border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-50 dark:hover:bg-slate-950'
-                    }`}
-                  >
-                    <img src={p.image} alt={p.nameEn} className="w-12 h-12 rounded-xl object-cover shadow-sm bg-white" />
-                    
-                    <div className="flex-1 min-w-0">
-                      <div className="font-extrabold text-xs text-slate-800 dark:text-white truncate">
-                        {lang === 'th' ? p.nameTh : p.nameEn}
-                      </div>
-                      <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5">
-                        {p.category.toUpperCase()} • ฿{p.price} • {p.stock} {lang === 'th' ? "ชิ้นในคลัง" : "in stock"}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {editingId === p.id ? (
-                        <div className="flex items-center gap-1 bg-rose-500/10 text-rose-500 text-[10px] font-black px-2 py-1 rounded-lg">
-                          Editing...
-                        </div>
-                      ) : (
-                        <>
-                          <button
-                            onClick={() => handleEditClick(p)}
-                            className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all active:scale-90"
-                            title={t.editProduct}
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setDeletingId(p.id)}
-                            className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all active:scale-90"
-                            title={t.deleteProduct}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
+              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {stockStats.total}
+              </div>
+            </div>
+            <div className="liquid-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                <CheckCircle className="w-3.5 h-3.5" />
+                <span>{lang === 'th' ? 'สต็อกพร้อมขาย' : 'Healthy Stock'}</span>
+              </div>
+              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                {stockStats.healthy}
+              </div>
+            </div>
+            <div className="liquid-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>{lang === 'th' ? 'ใกล้หมด (≤15)' : 'Low Stock (≤15)'}</span>
+              </div>
+              <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
+                {stockStats.low}
+              </div>
+            </div>
+            <div className="liquid-glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>{lang === 'th' ? 'สินค้าหมดคลัง' : 'Out of Stock'}</span>
+              </div>
+              <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
+                {stockStats.out}
               </div>
             </div>
           </div>
 
-          {/* Right Column: Edit / Add Form */}
-          <div className="space-y-4" id="product-form-container">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-xl border border-slate-100 dark:border-slate-800 transition-all duration-300">
+          {/* Agentic Stock Velocity & Restock Advisor */}
+          <div className="liquid-glass-card rounded-3xl p-5 border border-rose-500/20 bg-gradient-to-r from-rose-500/6 via-amber-500/6 to-transparent space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-rose-500/12 text-rose-500">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900 dark:text-white">
+                    {lang === 'th'
+                      ? 'ผู้ช่วยวิเคราะห์สต็อกอัจฉริยะ (Agentic Stock Advisor)'
+                      : 'Agentic Stock & Velocity Advisor'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {lang === 'th'
+                      ? 'วิเคราะห์จากสต็อกคงเหลือจริงร่วมกับความถี่ในการสั่งซื้อของลูกค้า'
+                      : 'Combines live stock inventory with recent customer order demand velocity.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleBulkRestockLow}
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black flex items-center gap-1.5 shadow-sm shadow-rose-500/20 active:scale-95 transition-all cursor-pointer self-start sm:self-auto"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'th' ? 'เติมสต็อกที่ใกล้หมดทั้งหมด (+100)' : 'Auto-Restock Low Items'}
+                </span>
+              </button>
+            </div>
+
+            {stockInsights.length === 0 ? (
+              <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                <CheckCircle className="w-4 h-4" />
+                <span>
+                  {lang === 'th'
+                    ? 'สต็อกสินค้าทุกเมนูเพียงพอต่อความต้องการในรอบขายนี้แล้ว'
+                    : 'All menu items are well-stocked for upcoming demand.'}
+                </span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {stockInsights.slice(0, 3).map((ins) => (
+                  <div
+                    key={ins.product.id}
+                    className="p-3 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/70 dark:border-white/10 flex flex-col justify-between gap-2"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${
+                            ins.severity === 'critical'
+                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                              : ins.severity === 'low'
+                              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                              : 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
+                          }`}
+                        >
+                          {ins.severity === 'critical'
+                            ? lang === 'th' ? 'หมดคลัง' : 'Critical'
+                            : ins.severity === 'low'
+                            ? lang === 'th' ? 'ใกล้หมด' : 'Low'
+                            : lang === 'th' ? 'ขายไว' : 'High Velocity'}
+                        </span>
+                        <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 tabular-nums">
+                          {ins.product.stock} {lang === 'th' ? 'ชิ้น' : 'left'}
+                        </span>
+                      </div>
+                      <p className="font-extrabold text-xs text-slate-800 dark:text-white mt-1.5 truncate">
+                        {lang === 'th' ? ins.product.nameTh : ins.product.nameEn}
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                        {lang === 'th' ? ins.reasonTh : ins.reasonEn}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickRestock(ins.product.id, 50)}
+                      className="w-full py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[11px] font-black hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                    >
+                      {lang === 'th' ? 'เติมด่วน +50 ชิ้น' : 'Quick Restock +50'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            {/* Left/Middle Column: List of Products + Inline Stock Controls */}
+            <div className="lg:col-span-2 space-y-4">
+              <div className="liquid-glass-card rounded-3xl p-5 transition-all duration-300">
+                {/* Search & Filter Bar */}
+                <div className="flex flex-col sm:flex-row gap-3 mb-3">
+                  <input
+                    type="text"
+                    placeholder={lang === 'th' ? "ค้นหาเมนู..." : "Search menu..."}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="flex-1 px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-800 dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                  />
+                  <select
+                    value={catFilter}
+                    onChange={(e) => setCatFilter(e.target.value)}
+                    className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-800 dark:text-white text-xs focus:outline-none"
+                  >
+                    <option value="all">{lang === 'th' ? "ทุกหมวดหมู่" : "All Categories"}</option>
+                    <option value="snacks">{t.catSnacks}</option>
+                    <option value="soymilk">{t.catSoymilk}</option>
+                    <option value="milk">{t.catMilk}</option>
+                    <option value="drinks">{t.catDrinks}</option>
+                    <option value="ginger">{t.catGinger}</option>
+                    <option value="toast">{t.catToast}</option>
+                    <option value="sauces">{t.catSauces}</option>
+                    <option value="toppings">{t.catToppings}</option>
+                    <option value="bags">{t.catBags}</option>
+                    <option value="donuts">{t.catDonuts}</option>
+                    <option value="beverages">{t.catBeverages}</option>
+                    <option value="desserts">{t.catDesserts}</option>
+                  </select>
+                </div>
+
+                {/* Stock Status Filter Pills */}
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  {[
+                    { id: 'all' as const, labelTh: `ทั้งหมด (${stockStats.total})`, labelEn: `All (${stockStats.total})` },
+                    { id: 'low' as const, labelTh: `ใกล้หมด ≤15 (${stockStats.low})`, labelEn: `Low ≤15 (${stockStats.low})` },
+                    { id: 'out' as const, labelTh: `หมดคลัง (${stockStats.out})`, labelEn: `Out (${stockStats.out})` },
+                  ].map((sf) => (
+                    <button
+                      key={sf.id}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        setStockFilter(sf.id);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                        stockFilter === sf.id
+                          ? 'bg-rose-500 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {lang === 'th' ? sf.labelTh : sf.labelEn}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Product Grid List */}
+                <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
+                  {filteredProducts.map((p) => {
+                    const isOut = p.stock <= 0;
+                    const isLow = p.stock > 0 && p.stock <= 15;
+                    return (
+                      <div 
+                        key={p.id} 
+                        className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                          editingId === p.id 
+                            ? 'border-rose-500 bg-rose-500/5' 
+                            : 'border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-50 dark:hover:bg-slate-950'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <img
+                            src={p.image}
+                            alt={lang === 'th' ? p.nameTh : p.nameEn}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (!target.dataset.fallbackApplied) {
+                                target.dataset.fallbackApplied = '1';
+                                target.src = '/images/patongko-soy.png';
+                              }
+                            }}
+                            className="w-12 h-12 rounded-xl object-cover shadow-sm bg-white flex-shrink-0"
+                          />
+                          
+                          <div className="flex-1 min-w-0">
+                            <div className="font-extrabold text-xs text-slate-800 dark:text-white truncate">
+                              {lang === 'th' ? p.nameTh : p.nameEn}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5 tabular-nums">
+                              <span>{p.category.toUpperCase()} • ฿{p.price}</span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full font-black ${
+                                  isOut
+                                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                                    : isLow
+                                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                    : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                }`}
+                              >
+                                {p.stock} {lang === 'th' ? 'ชิ้นในคลัง' : 'in stock'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap">
+                          {/* Inline Quick Stock Adjustments */}
+                          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-xl p-1">
+                            <button
+                              type="button"
+                              onClick={() => handleQuickRestock(p.id, -1)}
+                              disabled={p.stock <= 0}
+                              title="-1"
+                              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickRestock(p.id, 1)}
+                              title="+1"
+                              className="px-1.5 py-1 rounded-lg text-[10px] font-black text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer tabular-nums"
+                            >
+                              +1
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickRestock(p.id, 10)}
+                              title="+10"
+                              className="px-1.5 py-1 rounded-lg text-[10px] font-black text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer tabular-nums"
+                            >
+                              +10
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickRestock(p.id, 50)}
+                              title="+50"
+                              className="px-1.5 py-1 rounded-lg text-[10px] font-black text-rose-500 hover:bg-rose-500/10 cursor-pointer tabular-nums"
+                            >
+                              +50
+                            </button>
+                          </div>
+
+                          {editingId === p.id ? (
+                            <div className="flex items-center gap-1 bg-rose-500/10 text-rose-500 text-[10px] font-black px-2 py-1 rounded-lg">
+                              Editing...
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleEditClick(p)}
+                                className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all active:scale-90 cursor-pointer"
+                                title={t.editProduct}
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeletingId(p.id)}
+                                className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all active:scale-90 cursor-pointer"
+                                title={t.deleteProduct}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Edit / Add Form */}
+            <div className="space-y-4" id="product-form-container">
+              <div className="liquid-glass-card rounded-3xl p-5 transition-all duration-300">
               <h3 className="font-extrabold text-sm text-slate-800 dark:text-white mb-4 flex items-center gap-2">
                 <Plus className="w-4 h-4 text-rose-500" />
                 <span>{editingId ? t.editProduct : t.addProduct}</span>
@@ -534,6 +865,101 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
               </form>
             </div>
           </div>
+        </div>
+        </div>
+      )}
+
+      {/* ORDERS & STOCK RESTORE TAB */}
+      {activeTab === 'orders' && (
+        <div className="liquid-glass-card rounded-3xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 pb-3">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-rose-500" />
+              <h3 className="font-black text-base text-slate-800 dark:text-white">
+                {lang === 'th' ? 'คิวออเดอร์หน้าร้าน & คืนสต็อก' : 'Storefront Orders & Stock Restore'}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                fetchOrders();
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>{lang === 'th' ? 'รีเฟรช' : 'Refresh'}</span>
+            </button>
+          </div>
+
+          {orders.length === 0 ? (
+            <div className="text-center py-10 text-xs text-slate-400">
+              {lang === 'th' ? 'ยังไม่มีคำสั่งซื้อในระบบ' : 'No customer orders recorded yet.'}
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-[68vh] overflow-y-auto pr-1">
+              {orders.map((order) => (
+                <div
+                  key={order.id}
+                  className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-black text-slate-800 dark:text-white">
+                        #{order.id}
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400 text-[11px] truncate">
+                        {order.userEmail}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        {order.paymentMethod.toUpperCase()} • ฿{order.total}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {order.items.map((item, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+                        >
+                          {lang === 'th' ? item.nameTh : item.nameEn} ×{item.quantity}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={order.status}
+                      onChange={(e) =>
+                        handleOrderStatusChange(
+                          order.id,
+                          e.target.value as Order['status']
+                        )
+                      }
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-white cursor-pointer"
+                    >
+                      <option value="pending">{t.orderPending}</option>
+                      <option value="preparing">{t.orderPreparing}</option>
+                      <option value="ready">{t.orderReady}</option>
+                      <option value="completed">{t.orderCompleted}</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCancelOrderAndRestoreStock(order.id)}
+                      className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-500/25 text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'th' ? 'ยกเลิก & คืนสต็อก' : 'Cancel & Restore Stock'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

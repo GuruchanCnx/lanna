@@ -1,19 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   X, ShoppingBag, Plus, Minus, Check, ArrowRight, ShieldCheck, 
   Clock, ArrowUpRight, Upload, Sparkles, Coffee, AlertCircle, RefreshCw, CheckCircle,
   MessageSquare
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
-import { CartItem, Order, UserProfile } from '../lib/types';
+import { CartItem, Order, Product, UserProfile } from '../lib/types';
 import { db } from '../lib/firebaseMock';
 import { getStoreSettings } from '../lib/storeSettings';
+import { triggerHaptic } from '../lib/haptics';
+import { getSmartCartPairings } from '../lib/smartAgent';
 
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cart: CartItem[];
-  onUpdateQuantity: (productId: string, options: any, delta: number) => void;
+  products?: Product[];
+  onQuickAddProduct?: (product: Product) => void;
+  onUpdateQuantity: (productId: string, options: CartItem['options'], delta: number) => void;
   onClearCart: () => void;
   lang: Language;
   currentUser: UserProfile | null;
@@ -26,6 +30,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
   cart,
+  products = [],
+  onQuickAddProduct,
   onUpdateQuantity,
   onClearCart,
   lang,
@@ -44,6 +50,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [countdown, setCountdown] = useState(180); // 3 minutes for PromptPay
   const [trackingStatus, setTrackingStatus] = useState<'pending' | 'preparing' | 'ready' | 'completed'>('pending');
+  const [stockError, setStockError] = useState<string | null>(null);
+
+  const smartPairings = useMemo(
+    () => (products.length > 0 ? getSmartCartPairings(cart, products) : []),
+    [cart, products]
+  );
+
+  const getLiveStock = (product: Product) => {
+    const found = products.find((p) => p.id === product.id);
+    return found ? found.stock : product.stock;
+  };
+
+  const getProductTotalInCart = (productId: string) =>
+    cart.filter((i) => i.product.id === productId).reduce((s, i) => s + i.quantity, 0);
 
   // Calculate totals - count all beverages (soymilk, milk, drinks, beverages)
   const beverageCount = cart.reduce((sum, item) => {
@@ -74,21 +94,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
 
     if (paymentMethod === 'promptpay' && !receipt) {
+      triggerHaptic('warning');
       return;
     }
 
-    // Create Order Object
+    setStockError(null);
+
     const orderData: Omit<Order, 'id'> = {
       userId: currentUser.uid,
       userEmail: currentUser.email,
-      items: cart.map(item => ({
+      items: cart.map((item) => ({
         productId: item.product.id,
         nameTh: item.product.nameTh,
         nameEn: item.product.nameEn,
         price: item.product.price,
         quantity: item.quantity,
-        vesselDiscount: bringVessel && (item.product.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(item.product.category)),
-        options: item.options
+        vesselDiscount:
+          bringVessel &&
+          (item.product.isBeverage ||
+            ['beverages', 'soymilk', 'milk', 'drinks'].includes(item.product.category)),
+        options: item.options,
       })),
       subtotal,
       discount: vesselDiscount,
@@ -97,11 +122,37 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       paymentSlip: receipt || undefined,
       status: 'pending',
       createdAt: new Date().toISOString(),
-      specialInstructions: specialInstructions.trim() || undefined
+      specialInstructions: specialInstructions.trim() || undefined,
     };
 
     try {
+      // Atomic Stock Validation & Deduction before writing order
+      const stockResult = await db.deductStockForOrder(
+        cart.map((item) => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+        }))
+      );
+
+      if (!stockResult.ok) {
+        triggerHaptic('warning');
+        const detail = stockResult.conflicts
+          .map((c) =>
+            lang === 'th'
+              ? `${c.nameTh} (ต้องการ ${c.requested}, คงเหลือ ${c.available})`
+              : `${c.nameEn} (requested ${c.requested}, ${c.available} left)`
+          )
+          .join(', ');
+        setStockError(
+          lang === 'th'
+            ? `ขออภัย สินค้าในคลังไม่เพียงพอ: ${detail}`
+            : `Insufficient stock for: ${detail}`
+        );
+        return;
+      }
+
       const newOrder = await db.collection('orders').add(orderData) as Order;
+      triggerHaptic('success');
       setActiveOrder(newOrder);
       setTrackingStatus('pending');
       setStep('tracking');
@@ -111,6 +162,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       simulateOrderStatusFlow(newOrder.id);
     } catch (err) {
       console.error(err);
+      triggerHaptic('warning');
     }
   };
 
@@ -156,6 +208,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     setSpecialInstructions('');
     setFormReceipt('');
     setActiveOrder(null);
+    setStockError(null);
     setCountdown(180);
     onClose();
   };
@@ -206,54 +259,152 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <>
                   {/* Cart Items List */}
                   <div className="space-y-3">
-                    {cart.map((item, idx) => (
-                      <div 
-                        key={idx} 
-                        className={`p-3.5 bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 rounded-2xl flex gap-3 items-center ${
-                          isSimple ? 'border-2 border-slate-200 dark:border-slate-700' : ''
-                        }`}
-                      >
-                        <img src={item.product.image} alt={item.product.nameEn} className="w-12 h-12 rounded-xl object-cover bg-white" />
-                        
-                        <div className="flex-1 min-w-0">
-                          <h4 className={`font-extrabold text-slate-800 dark:text-white truncate ${isSimple ? 'text-base' : 'text-xs'}`}>
-                            {lang === 'th' ? item.product.nameTh : item.product.nameEn}
-                          </h4>
-                          
-                          {/* Options description */}
-                          {item.options && (
-                            <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5">
-                              {item.options.temperature === 'hot' ? t.hot : t.cold}
-                              {item.options.toppings === 'with' ? ` • ${t.withToppings}` : ''}
-                            </div>
-                          )}
+                    {cart.map((item, idx) => {
+                      const liveStock = getLiveStock(item.product);
+                      const totalInCart = getProductTotalInCart(item.product.id);
+                      const atStockLimit = totalInCart >= liveStock;
 
-                          <div className={`font-black text-rose-500 mt-1 ${isSimple ? 'text-sm' : 'text-xs'}`}>
-                            ฿{item.product.price}
+                      return (
+                        <div 
+                          key={idx} 
+                          className={`p-3.5 bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 rounded-2xl flex gap-3 items-center ${
+                            isSimple ? 'border-2 border-slate-200 dark:border-slate-700' : ''
+                          }`}
+                        >
+                          <img
+                            src={item.product.image}
+                            alt={lang === 'th' ? item.product.nameTh : item.product.nameEn}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (!target.dataset.fallbackApplied) {
+                                target.dataset.fallbackApplied = '1';
+                                target.src = '/images/patongko-soy.png';
+                              }
+                            }}
+                            className="w-12 h-12 rounded-xl object-cover bg-white"
+                          />
+                          
+                          <div className="flex-1 min-w-0">
+                            <h4 className={`font-extrabold text-slate-800 dark:text-white truncate ${isSimple ? 'text-base' : 'text-xs'}`}>
+                              {lang === 'th' ? item.product.nameTh : item.product.nameEn}
+                            </h4>
+                            
+                            {/* Options description */}
+                            {item.options && (
+                              <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5">
+                                {item.options.temperature === 'hot' ? t.hot : t.cold}
+                                {item.options.toppings === 'with' ? ` • ${t.withToppings}` : ''}
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-sm' : 'text-xs'}`}>
+                                ฿{item.product.price}
+                              </span>
+                              <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                                ({lang === 'th' ? `คงเหลือ ${liveStock}` : `${liveStock} left`})
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Quantity Controls */}
+                          <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('light');
+                                setStockError(null);
+                                onUpdateQuantity(item.product.id, item.options, -1);
+                              }}
+                              className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer ${isSimple ? 'p-2.5' : ''}`}
+                            >
+                              <Minus className="w-3 h-3 text-slate-500" />
+                            </button>
+                            <span className={`font-black text-slate-800 dark:text-white min-w-[16px] text-center tabular-nums ${isSimple ? 'text-base' : 'text-xs'}`}>
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={atStockLimit}
+                              onClick={() => {
+                                if (atStockLimit) {
+                                  triggerHaptic('warning');
+                                  return;
+                                }
+                                triggerHaptic('light');
+                                setStockError(null);
+                                onUpdateQuantity(item.product.id, item.options, 1);
+                              }}
+                              title={atStockLimit ? (lang === 'th' ? 'ครบจำนวนสต็อกแล้ว' : 'Stock limit reached') : undefined}
+                              className={`p-1.5 rounded-lg transition-all ${
+                                atStockLimit
+                                  ? 'opacity-35 cursor-not-allowed'
+                                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                              } ${isSimple ? 'p-2.5' : ''}`}
+                            >
+                              <Plus className="w-3 h-3 text-slate-500" />
+                            </button>
                           </div>
                         </div>
-
-                        {/* Quantity Controls */}
-                        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-1">
-                          <button
-                            onClick={() => onUpdateQuantity(item.product.id, item.options, -1)}
-                            className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all ${isSimple ? 'p-2.5' : ''}`}
-                          >
-                            <Minus className="w-3 h-3 text-slate-500" />
-                          </button>
-                          <span className={`font-black text-slate-800 dark:text-white min-w-[16px] text-center ${isSimple ? 'text-base' : 'text-xs'}`}>
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() => onUpdateQuantity(item.product.id, item.options, 1)}
-                            className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all ${isSimple ? 'p-2.5' : ''}`}
-                          >
-                            <Plus className="w-3 h-3 text-slate-500" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
+
+                  {/* Agentic Smart Cart Pairing Suggestions */}
+                  {smartPairings.length > 0 && onQuickAddProduct && (
+                    <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-500/8 via-amber-500/8 to-transparent border border-rose-500/20 space-y-2.5">
+                      <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 dark:text-white">
+                        <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+                        <span>
+                          {lang === 'th' ? 'ผู้ช่วยอัจฉริยะแนะนำทานคู่กัน' : 'Smart Pairing Suggestions'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2">
+                        {smartPairings.map((pairing) => (
+                          <div
+                            key={pairing.id}
+                            className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-white/10"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <img
+                                src={pairing.image}
+                                alt={lang === 'th' ? pairing.nameTh : pairing.nameEn}
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  const target = e.currentTarget;
+                                  if (!target.dataset.fallbackApplied) {
+                                    target.dataset.fallbackApplied = '1';
+                                    target.src = '/images/patongko-soy.png';
+                                  }
+                                }}
+                                className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-slate-800 dark:text-white truncate">
+                                  {lang === 'th' ? pairing.nameTh : pairing.nameEn}
+                                </p>
+                                <p className="text-[10px] font-bold text-rose-500 tabular-nums">
+                                  ฿{pairing.price} • {lang === 'th' ? `เหลือ ${pairing.stock}` : `${pairing.stock} left`}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('medium');
+                                onQuickAddProduct(pairing);
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black flex items-center gap-1 active:scale-95 transition-all cursor-pointer flex-shrink-0"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>{lang === 'th' ? 'เพิ่ม' : 'Add'}</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Vessel Discount Section */}
                   {beverageCount > 0 && (
@@ -279,7 +430,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <input
                           type="checkbox"
                           checked={bringVessel}
-                          onChange={(e) => setBringVessel(e.target.checked)}
+                          onChange={(e) => {
+                            triggerHaptic('light');
+                            setBringVessel(e.target.checked);
+                          }}
                           className="w-4.5 h-4.5 text-rose-500 border-slate-300 rounded focus:ring-rose-500 focus:ring-2 accent-rose-500"
                         />
                         <span className={`font-bold text-slate-700 dark:text-slate-300 leading-tight ${isSimple ? 'text-sm' : 'text-xs'}`}>
@@ -335,6 +489,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           key={chip}
                           type="button"
                           onClick={() => {
+                            triggerHaptic('light');
                             if (!specialInstructions.includes(chip)) {
                               setSpecialInstructions(prev => prev ? `${prev}, ${chip}` : chip);
                             }
@@ -375,8 +530,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
 
                 <button
-                  onClick={() => setStep('checkout')}
-                  className={`w-full py-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-black transition-all flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-rose-500/10 ${
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    setStockError(null);
+                    setStep('checkout');
+                  }}
+                  className={`w-full py-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-black transition-all flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-rose-500/10 cursor-pointer ${
                     isSimple ? 'text-lg py-4' : 'text-sm'
                   }`}
                 >
@@ -399,8 +559,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
-                    onClick={() => setPaymentMethod('promptpay')}
-                    className={`p-3 rounded-2xl border-2 font-bold text-xs flex flex-col items-center gap-1.5 transition-all ${
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setPaymentMethod('promptpay');
+                    }}
+                    className={`p-3 rounded-2xl border-2 font-bold text-xs flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
                       paymentMethod === 'promptpay'
                         ? 'border-rose-500 bg-rose-500/5 text-rose-500'
                         : 'border-slate-150 dark:border-slate-800 text-slate-500 hover:border-slate-300'
@@ -411,8 +575,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </button>
 
                   <button
-                    onClick={() => setPaymentMethod('cash')}
-                    className={`p-3 rounded-2xl border-2 font-bold text-xs flex flex-col items-center gap-1.5 transition-all ${
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setPaymentMethod('cash');
+                    }}
+                    className={`p-3 rounded-2xl border-2 font-bold text-xs flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
                       paymentMethod === 'cash'
                         ? 'border-rose-500 bg-rose-500/5 text-rose-500'
                         : 'border-slate-150 dark:border-slate-800 text-slate-500 hover:border-slate-300'
@@ -558,15 +726,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
             {/* Checkout Footer */}
             <div className="p-5 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/50 dark:bg-slate-950/20">
+              {stockError && (
+                <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{stockError}</span>
+                </div>
+              )}
+
               <div className="flex justify-between items-end">
                 <span className="font-bold text-xs text-slate-500 dark:text-slate-400">{t.cartTotal}</span>
-                <span className="font-black text-rose-500 text-xl">฿{total}</span>
+                <span className="font-black text-rose-500 text-xl tabular-nums">฿{total}</span>
               </div>
 
               {!currentUser ? (
                 <button
-                  onClick={onLoginRequest}
-                  className="w-full py-3.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 active:scale-95 shadow-md"
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onLoginRequest();
+                  }}
+                  className="w-full py-3.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 active:scale-95 shadow-md cursor-pointer"
                 >
                   <span>{lang === 'th' ? "กรุณาเข้าสู่ระบบก่อนสั่งซื้อ" : "Please Login to Place Order"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -574,16 +753,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               ) : (
                 <div className="flex gap-2">
                   <button
-                    onClick={() => setStep('cart')}
-                    className="flex-1 py-3 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-xs transition-all active:scale-95"
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setStockError(null);
+                      setStep('cart');
+                    }}
+                    className="flex-1 py-3 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-xs transition-all active:scale-95 cursor-pointer"
                   >
                     {lang === 'th' ? "ย้อนกลับ" : "Back"}
                   </button>
 
                   <button
+                    type="button"
                     onClick={handlePlaceOrder}
                     disabled={paymentMethod === 'promptpay' && !receipt}
-                    className="flex-[2] py-3 bg-rose-500 hover:bg-rose-600 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 shadow-lg shadow-rose-500/10 disabled:shadow-none"
+                    className="flex-[2] py-3 bg-rose-500 hover:bg-rose-600 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 shadow-lg shadow-rose-500/10 disabled:shadow-none cursor-pointer"
                   >
                     <span>{t.placeOrder}</span>
                     <ArrowUpRight className="w-4 h-4" />

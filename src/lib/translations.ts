@@ -26,6 +26,7 @@ export interface TranslationDict {
   // Navigation
   navHome: string;
   navMenu: string;
+  navRecipes: string;
   navBestSellers: string;
   navBags: string;
   navAdmin: string;
@@ -238,6 +239,7 @@ export const translations: Record<Language, TranslationDict> = {
     // Navigation
     navHome: "หน้าแรก",
     navMenu: "เมนูอร่อย",
+    navRecipes: "สูตรอาหารเช้า",
     navBestSellers: "สินค้าขายดี",
     navBags: "ถุงล้านนา",
     navAdmin: "ผู้ดูแลระบบ",
@@ -448,6 +450,7 @@ export const translations: Record<Language, TranslationDict> = {
     // Navigation
     navHome: "Home",
     navMenu: "Menu",
+    navRecipes: "Recipes",
     navBestSellers: "Best Sellers",
     navBags: "Lanna Bags",
     navAdmin: "Admin Panel",

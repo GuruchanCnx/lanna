@@ -1,24 +1,26 @@
 import React, { useState } from 'react';
 import { 
-  Flame, Award, Star, TrendingUp, Sparkles, Heart, Plus, ShoppingBag, 
-  Check, Coffee, ChevronRight, Zap, Filter
+  Flame, Star, TrendingUp, Heart, Plus, Zap, AlertTriangle
 } from 'lucide-react';
-import { Product } from '../lib/types';
-import { translations, Language } from '../lib/translations';
+import { CartItem, Product } from '../lib/types';
+import { Language } from '../lib/translations';
+import { triggerHaptic } from '../lib/haptics';
 
 interface BestSellersPageProps {
   products: Product[];
+  cart?: CartItem[];
   lang: Language;
   isSimple: boolean;
   favorites: string[];
   onToggleFavorite: (productId: string, e?: React.MouseEvent) => void;
   onAddToCart: (product: Product) => void;
   selectedBevOptions: Record<string, { temperature: 'hot' | 'cold', toppings: 'none' | 'with' }>;
-  onSelectOption: (productId: string, optionKey: 'temperature' | 'toppings', val: any) => void;
+  onSelectOption: (productId: string, optionKey: 'temperature' | 'toppings', val: 'hot' | 'cold' | 'none' | 'with') => void;
 }
 
 export const BestSellersPage: React.FC<BestSellersPageProps> = ({
   products,
+  cart = [],
   lang,
   isSimple,
   favorites,
@@ -27,28 +29,18 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
   selectedBevOptions,
   onSelectOption,
 }) => {
-  const t = translations[lang];
   const [filter, setFilter] = useState<'all' | 'snacks' | 'drinks' | 'ginger' | 'toast'>('all');
 
-  // Curated Best Seller IDs based on Wua Lai Road Soi 2 popularity
+  // Curated Best Seller IDs matching Wua Lai Road Soi 2 catalog
   const bestSellerMeta: Record<string, { rank: number; badgeTh: string; badgeEn: string; salesCount: number; rating: number; tag: 'snacks' | 'drinks' | 'ginger' | 'toast' }> = {
-    // 1. ปาท่องโก๋
     'snack-1': { rank: 1, badgeTh: '🔥 ขายดีอันดับ 1 ในตำนาน', badgeEn: '#1 All-Time Legend', salesCount: 5420, rating: 5.0, tag: 'snacks' },
-    // 2. ขนมปังสังขยาชุด
     'snack-2': { rank: 2, badgeTh: '⭐ ชุดยอดฮิต ประจำโต๊ะ', badgeEn: '#2 Table Favorite Set', salesCount: 3890, rating: 4.9, tag: 'snacks' },
-    // 3. น้ำเต้าหู้ทรงเครื่อง
-    'soy-4': { rank: 3, badgeTh: '🥣 ซิกเนเจอร์ทรงเครื่องแน่น', badgeEn: '#3 Loaded Grains Signature', salesCount: 4210, rating: 4.9, tag: 'drinks' },
-    // 4. นมสดชาเย็น
+    'soymilk-2': { rank: 3, badgeTh: '🥣 ซิกเนเจอร์ทรงเครื่องแน่น', badgeEn: '#3 Loaded Grains Signature', salesCount: 4210, rating: 4.9, tag: 'drinks' },
     'milk-8': { rank: 4, badgeTh: '🧋 ชาไทยเข้มข้น นมสดแท้', badgeEn: '#4 Creamy Thai Tea Latte', salesCount: 3120, rating: 4.9, tag: 'drinks' },
-    // 5. เต้าฮวยน้ำขิงทรงเครื่อง
     'ginger-4': { rank: 5, badgeTh: '🫚 เผ็ดร้อนไล่ลม เนื้อเนียน', badgeEn: '#5 Hot Ginger Douhua', salesCount: 2850, rating: 4.8, tag: 'ginger' },
-    // 6. เนยนมน้ำตาล ปังปิ้ง
     'toast-1': { rank: 6, badgeTh: '🍞 ปังปิ้งเตาถ่าน เนยฉ่ำ', badgeEn: '#6 Charcoal Butter Toast', salesCount: 2640, rating: 4.8, tag: 'toast' },
-    // 7. นมสดชาเขียว
     'milk-7': { rank: 7, badgeTh: '🍵 ชาเขียวมัทฉะนมสด', badgeEn: '#7 Matcha Fresh Milk', salesCount: 2410, rating: 4.8, tag: 'drinks' },
-    // 8. น้ำเต้าหู้ใส่เครื่อง
-    'soy-2': { rank: 8, badgeTh: '🥛 หวานน้อย สุขภาพดี', badgeEn: '#8 Healthy Low Sugar', salesCount: 2980, rating: 4.9, tag: 'drinks' },
-    // 9. เนยนมช็อกโกแลต
+    'soymilk-1': { rank: 8, badgeTh: '🥛 คั้นสดทุกเช้า สุขภาพดี', badgeEn: '#8 Fresh Morning Brew', salesCount: 2980, rating: 4.9, tag: 'drinks' },
     'toast-7': { rank: 9, badgeTh: '🍫 ช็อกโกแลตเข้มข้น', badgeEn: '#9 Dark Chocolate Toast', salesCount: 2150, rating: 4.8, tag: 'toast' }
   };
 
@@ -112,11 +104,15 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
         ].map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setFilter(tab.key as any)}
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setFilter(tab.key as 'all' | 'snacks' | 'drinks' | 'ginger' | 'toast');
+            }}
             className={`px-4 py-2 rounded-2xl font-bold text-xs whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
               filter === tab.key
                 ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-800'
+                : 'liquid-glass-card text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             {lang === 'th' ? tab.labelTh : tab.labelEn}
@@ -131,19 +127,46 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
           const isFav = favorites.includes(p.id);
           const isBeverage = p.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(p.category);
           const bevOptions = selectedBevOptions[p.id] || { temperature: 'hot', toppings: 'none' };
+          const inCartQty = cart
+            .filter((item) => item.product.id === p.id)
+            .reduce((sum, item) => sum + item.quantity, 0);
+          const remainingStock = Math.max(0, p.stock - inCartQty);
+          const isOutOfStock = p.stock <= 0;
+          const isMaxedInCart = p.stock > 0 && remainingStock <= 0;
+          const isLowStock = p.stock > 0 && p.stock <= 10;
 
           return (
             <div 
               key={p.id}
-              className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between transition-all hover:shadow-2xl relative group hover:-translate-y-1"
+              className={`liquid-glass-card rounded-3xl overflow-hidden flex flex-col justify-between transition-all hover:shadow-2xl relative group hover:-translate-y-1 ${
+                isSimple ? 'border-2 border-slate-200 dark:border-slate-700' : ''
+              } ${isOutOfStock ? 'opacity-80' : ''}`}
             >
               {/* Product Image & Badges */}
               <div className="relative aspect-[4/3] bg-slate-50 dark:bg-slate-950 overflow-hidden">
                 <img 
                   src={p.image} 
-                  alt={p.nameEn} 
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                  alt={lang === 'th' ? p.nameTh : p.nameEn}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = '1';
+                      target.src = '/images/patongko-soy.png';
+                    }
+                  }}
+                  className={`w-full h-full object-cover transition-transform duration-500 ${
+                    isOutOfStock ? 'grayscale contrast-75' : 'group-hover:scale-105'
+                  }`}
                 />
+
+                {isOutOfStock && (
+                  <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center z-10">
+                    <span className="px-3.5 py-1.5 rounded-2xl bg-rose-600 text-white text-xs font-black shadow-lg border border-white/25">
+                      {lang === 'th' ? 'สินค้าหมดชั่วคราว' : 'Out of Stock'}
+                    </span>
+                  </div>
+                )}
 
                 {/* Rank Badge */}
                 <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
@@ -165,12 +188,23 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                   )}
                 </div>
 
+                {/* Low Stock Warning */}
+                {isLowStock && (
+                  <span className="absolute bottom-3 left-3 z-10 bg-amber-500/95 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-lg shadow-sm tabular-nums flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" />
+                    {lang === 'th' ? `เหลือ ${p.stock} ชิ้น` : `${p.stock} left`}
+                  </span>
+                )}
+
                 {/* Favorite Heart Button */}
                 <button
                   type="button"
-                  onClick={(e) => onToggleFavorite(p.id, e)}
+                  onClick={(e) => {
+                    triggerHaptic('light');
+                    onToggleFavorite(p.id, e);
+                  }}
                   title={isFav ? (lang === 'th' ? "ลบออกจากรายการโปรด" : "Remove from favorites") : (lang === 'th' ? "เพิ่มในรายการโปรด" : "Add to favorites")}
-                  className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-75 shadow-md ${
+                  className={`absolute top-3 right-3 z-20 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-75 shadow-md cursor-pointer ${
                     isFav
                       ? 'bg-rose-500 text-white shadow-rose-500/30 ring-2 ring-white/50'
                       : 'bg-white/85 dark:bg-slate-900/85 text-slate-400 hover:text-rose-500 hover:bg-white'
@@ -180,7 +214,7 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                 </button>
 
                 {/* Price Pill */}
-                <div className="absolute bottom-3 right-3 bg-rose-500 text-white text-xs font-black px-3 py-1 rounded-full shadow-md">
+                <div className="absolute bottom-3 right-3 bg-rose-500 text-white text-xs font-black px-3 py-1 rounded-full shadow-md tabular-nums">
                   ฿{p.price}
                 </div>
               </div>
@@ -198,7 +232,7 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                     </span>
                   </div>
 
-                  <h3 className="font-black text-base text-slate-800 dark:text-white leading-tight">
+                  <h3 className={`font-black text-slate-800 dark:text-white leading-tight ${isSimple ? 'text-lg' : 'text-base'}`}>
                     {lang === 'th' ? p.nameTh : p.nameEn}
                   </h3>
 
@@ -215,8 +249,11 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                       <div className="flex gap-1">
                         <button
                           type="button"
-                          onClick={() => onSelectOption(p.id, 'temperature', 'hot')}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                          onClick={() => {
+                            triggerHaptic('light');
+                            onSelectOption(p.id, 'temperature', 'hot');
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                             bevOptions.temperature === 'hot'
                               ? 'bg-rose-500 text-white'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
@@ -226,8 +263,11 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onSelectOption(p.id, 'temperature', 'cold')}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                          onClick={() => {
+                            triggerHaptic('light');
+                            onSelectOption(p.id, 'temperature', 'cold');
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                             bevOptions.temperature === 'cold'
                               ? 'bg-sky-500 text-white'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
@@ -244,11 +284,30 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                 <div className="pt-2">
                   <button
                     id={`add-btn-${p.id}`}
-                    onClick={() => onAddToCart(p)}
-                    className="w-full py-2.5 bg-rose-500 hover:bg-rose-600 text-white font-extrabold rounded-2xl text-xs transition-all active:scale-95 shadow-lg shadow-rose-500/10 flex items-center justify-center gap-1.5 cursor-pointer"
+                    type="button"
+                    disabled={isOutOfStock || isMaxedInCart}
+                    onClick={() => {
+                      if (isOutOfStock || isMaxedInCart) {
+                        triggerHaptic('warning');
+                        return;
+                      }
+                      triggerHaptic('medium');
+                      onAddToCart(p);
+                    }}
+                    className={`w-full py-2.5 font-extrabold rounded-2xl text-xs transition-all flex items-center justify-center gap-1.5 ${
+                      isOutOfStock || isMaxedInCart
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                        : 'bg-rose-500 hover:bg-rose-600 text-white active:scale-95 shadow-lg shadow-rose-500/10 cursor-pointer'
+                    }`}
                   >
                     <Plus className="w-4 h-4" />
-                    <span>{lang === 'th' ? 'ใส่ตะกร้า' : 'Add to Cart'}</span>
+                    <span>
+                      {isOutOfStock
+                        ? lang === 'th' ? 'สินค้าหมด' : 'Out of Stock'
+                        : isMaxedInCart
+                        ? lang === 'th' ? 'ครบจำนวนในคลังแล้ว' : 'Max Stock in Cart'
+                        : lang === 'th' ? 'ใส่ตะกร้า' : 'Add to Cart'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -259,3 +318,4 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
     </div>
   );
 };
+
