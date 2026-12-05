@@ -27,7 +27,7 @@ export const SocialShare: React.FC<SocialShareProps> = ({ lang }) => {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-100 dark:border-slate-800 transition-all duration-300">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-100 dark:border-slate-800 transition-all duration-300 min-w-0 w-full">
       <div className="text-center mb-5">
         <div className="inline-flex p-3.5 bg-rose-500/10 text-rose-500 rounded-full mb-3">
           <Share2 className="w-6 h-6" />
@@ -41,7 +41,7 @@ export const SocialShare: React.FC<SocialShareProps> = ({ lang }) => {
       </div>
 
       {/* Sharing Grid */}
-      <div className="grid grid-cols-4 gap-4 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-5">
         {/* TikTok */}
         <a
           href={shareLinks.tiktok}
@@ -105,16 +105,16 @@ export const SocialShare: React.FC<SocialShareProps> = ({ lang }) => {
       </div>
 
       {/* Copy Link Input Bar */}
-      <div className="flex items-center gap-2 p-2 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl">
+      <div className="flex items-center gap-2 p-2 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl min-w-0 w-full">
         <input
           type="text"
           readOnly
           value={`${shareText} ${shareUrl}`}
-          className="flex-1 bg-transparent text-xs text-slate-500 dark:text-slate-400 font-medium px-2 focus:outline-none overflow-ellipsis whitespace-nowrap"
+          className="flex-1 min-w-0 w-full bg-transparent text-xs text-slate-500 dark:text-slate-400 font-medium px-2 focus:outline-none truncate"
         />
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 py-2 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs transition-all active:scale-95 shadow-md shadow-rose-500/10"
+          className="flex-shrink-0 flex items-center gap-1 py-2 px-3.5 sm:px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs transition-all active:scale-95 shadow-md shadow-rose-500/10 cursor-pointer"
         >
           {copied ? (
             <>

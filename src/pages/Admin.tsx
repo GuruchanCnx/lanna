@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Database, RefreshCw, Layers, Terminal, LayoutGrid, Plus, Edit2, Trash2, 
   ShieldAlert, CheckCircle, Play, AlertCircle, Trash, Code,
-  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus
+  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { db } from '../lib/firebaseMock';
@@ -14,6 +14,7 @@ import { MapEditModal } from '../components/MapEditModal';
 import { triggerHaptic } from '../lib/haptics';
 import { getAgenticStockInsights } from '../lib/smartAgent';
 import { InventoryMenuInfographics } from '../components/InventoryMenuInfographics';
+import { InventoryInsightD3 } from '../components/InventoryInsightD3';
 
 interface AdminProps {
   lang: Language;
@@ -24,7 +25,7 @@ interface AdminProps {
 
 export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest, onRefreshProducts }) => {
   const t = translations[lang];
-  const [activeTab, setActiveTab] = useState<'inventory' | 'orders' | 'migration'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'insight' | 'orders' | 'migration'>('inventory');
   
   // Inventory & Stock State
   const [products, setProducts] = useState<Product[]>([]);
@@ -244,6 +245,24 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     }
   };
 
+  const handleRestockIngredientSkus = async (
+    skuIds: string[],
+    addAmount: number,
+    label: string
+  ) => {
+    for (const skuId of skuIds) {
+      await db.restockProduct(skuId, addAmount, 'delta');
+    }
+    triggerHaptic('success');
+    await fetchProducts();
+    onRefreshProducts();
+    showToast(
+      lang === 'th'
+        ? `เติมสต็อก "${label}" (+${addAmount} ชิ้น/เมนู) เรียบร้อยแล้ว`
+        : `Restocked "${label}" (+${addAmount} units per SKU)!`
+    );
+  };
+
   const handleOrderStatusChange = async (orderId: string, status: Order['status']) => {
     triggerHaptic('medium');
     await db.collection('orders').doc(orderId).set({ status });
@@ -320,7 +339,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
   });
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+    <div className="space-y-6 w-full min-w-0 max-w-6xl mx-auto pb-12 overflow-x-clip">
       {/* Toast Notification */}
       {successMessage && (
         <div className="fixed top-20 right-4 z-50 bg-emerald-500 text-white font-bold px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center gap-2 animate-bounce">
@@ -330,7 +349,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
       )}
 
       {/* Header Panel */}
-      <div className="liquid-glass-card rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300">
+      <div className="liquid-glass-card rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300 min-w-0">
         <div className="flex items-center gap-4">
           <div className="p-3.5 bg-rose-500/10 text-rose-500 rounded-2xl">
             <Database className="w-6 h-6" />
@@ -347,8 +366,8 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
         </div>
 
         {/* Tab Controls & Quick Tool Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap bg-slate-100/80 dark:bg-slate-950/80 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 gap-1">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+          <div className="flex flex-wrap bg-slate-100/80 dark:bg-slate-950/80 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 gap-1 min-w-0 max-w-full">
             <button
               type="button"
               onClick={() => {
@@ -363,6 +382,21 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             >
               <LayoutGrid className="w-4 h-4" />
               <span>{t.inventoryTitle}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTab('insight');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                activeTab === 'insight'
+                  ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <TrendingUp className="w-4 h-4 text-amber-500" />
+              <span>{lang === 'th' ? 'วิเคราะห์สต็อก (D3)' : 'Inventory Insight'}</span>
             </button>
             <button
               type="button"
@@ -877,6 +911,16 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
           </div>
         </div>
         </div>
+      )}
+
+      {/* INVENTORY INSIGHT D3.JS TAB */}
+      {activeTab === 'insight' && (
+        <InventoryInsightD3
+          products={products}
+          orders={orders}
+          lang={lang}
+          onRestockSkus={handleRestockIngredientSkus}
+        />
       )}
 
       {/* ORDERS & STOCK RESTORE TAB */}

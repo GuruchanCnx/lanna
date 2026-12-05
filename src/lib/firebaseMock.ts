@@ -776,7 +776,7 @@ const INITIAL_PRODUCTS: Product[] = [
 
 const DEFAULT_USER: UserProfile = {
   uid: "admin-demo-id",
-  email: "admin@haiyasoymilk.com",
+  email: "admin@wanchaisoymilk.com",
   displayName: "Admin Chiang Mai",
   photoURL: "/images/patongko-soy.png",
   isAdmin: true,
@@ -1435,7 +1435,7 @@ class FirebaseFirestoreSimulator {
   }
 
   public async loginWithEmail(email: string, _pass: string): Promise<UserProfile> {
-    const isDemoAdmin = email === 'admin@haiyasoymilk.com' || email.includes('admin');
+    const isDemoAdmin = email === 'admin@wanchaisoymilk.com' || email === 'admin@haiyasoymilk.com' || email.includes('admin');
     const user: UserProfile = {
       uid: isDemoAdmin ? "admin-demo-id" : "user_" + email.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12),
       email: email,
@@ -1519,7 +1519,7 @@ class FirebaseFirestoreSimulator {
     this.currentUser = DEFAULT_USER;
     this.seedSixMonthDemoOrdersIfEmpty(DEFAULT_USER);
     this.saveUser();
-    this.logFirestoreOp(`Auth: Admin Demo Access`, `// Quick Bypass Auth for demo administration\nconst user = await signInWithEmailAndPassword(auth, "admin@haiyasoymilk.com", "admin123");`);
+    this.logFirestoreOp(`Auth: Admin Demo Access`, `// Quick Bypass Auth for demo administration\nconst user = await signInWithEmailAndPassword(auth, "admin@wanchaisoymilk.com", "admin123");`);
     return DEFAULT_USER;
   }
 
@@ -1579,7 +1579,7 @@ class FirebaseFirestoreSimulator {
 
     addLog("🔌 Connecting to Firebase Firestore instance...");
     await new Promise(r => setTimeout(r, 500));
-    addLog("✅ Firebase connection established. Project ID: 'haiya-soy-milk-firestore'");
+    addLog("✅ Firebase connection established. Project ID: 'wanchai-soy-milk-firestore'");
 
     // Step 1: Migrate Products Table to Products Collection
     addLog("📦 Step 1/3: Migrating Table 'products' -> Collection 'products'...");

@@ -13,6 +13,7 @@ import {
 import { Language } from '../lib/translations';
 import { Product, CartItem } from '../lib/types';
 import { triggerHaptic } from '../lib/haptics';
+import { PaThongKoPrepLoop } from './PaThongKoPrepLoop';
 
 import benedictImg from '../assets/images/recipe_patongko_benedict_1796327970016.jpg';
 import oatBowlImg from '../assets/images/recipe_soymilk_oat_bowl_1796327969551.jpg';
@@ -49,18 +50,18 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
     subtitleEn: 'Swap English muffins for golden oil-spun Pa Thong Ko halves topped with poached eggs, Thai basil, and warm pandan kaya drizzle.',
     featuredProductIds: ['snack-1', 'sauce-2', 'soymilk-1'],
     ingredientsTh: [
-      'ปาท่องโก๋หายยา 2 ตัว (ผ่าครึ่งตามยาว)',
+      'ปาท่องโก๋วันชัย 2 ตัว (ผ่าครึ่งตามยาว)',
       'สังขยาใบเตยสด 2 ช้อนโต๊ะ',
       'ไข่ไก่ลวกสุกกำลังดี 2 ฟอง',
       'ใบโหระพาสดและพริกไทยดำเล็กน้อย',
       'เสิร์ฟคู่น้ำเต้าหู้ธรรมดาอุ่นๆ 1 แก้ว',
     ],
     ingredientsEn: [
-      '2 Haiya Pa Thong Ko pieces (halved lengthwise)',
-      '2 tbsp Haiya Fresh Pandan Custard (Kaya)',
+      '2 Wanchai Pa Thong Ko pieces (halved lengthwise)',
+      '2 tbsp Wanchai Fresh Pandan Custard (Kaya)',
       '2 soft-poached pasture eggs',
       'Fresh Thai basil & cracked black pepper',
-      '1 warm cup of Haiya Plain Soymilk on the side',
+      '1 warm cup of Wanchai Plain Soymilk on the side',
     ],
     stepsTh: [
       'อุ่นปาท่องโก๋ในหม้อทอดไร้น้ำมัน 180°C นาน 2 นาทีให้ผิวกลับมากรอบฟู',
@@ -91,10 +92,10 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
       'เมล็ดแมงลักพองตัวเพิ่มกากใย (ไม่บังคับ)',
     ],
     ingredientsEn: [
-      '250ml Haiya Black Sesame or Plain Soymilk',
+      '250ml Wanchai Black Sesame or Plain Soymilk',
       '1/2 cup rolled oats + 1 tsp chia seeds',
       'Diced ripe Thai mango & toasted almonds',
-      'Optional Haiya Basil Seeds for extra fiber crunch',
+      'Optional Wanchai Basil Seeds for extra fiber crunch',
     ],
     stepsTh: [
       'ตั้งไฟอ่อนใส่น้ำเต้าหู้งาดำลงหม้อ พอเริ่มมีฟองอ่อนๆ เติมข้าวโอ๊ตและเมล็ดเจีย',
@@ -121,11 +122,11 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
     ingredientsTh: [
       'ปาท่องโก๋ 3 ตัว หั่นเป็นชิ้นพอดีคำ',
       'น้ำเต้าหู้ธรรมดา 3 ช้อนโต๊ะ ตีรวมกับไข่ไก่ 1 ฟอง',
-      'นมข้นหวานหายยา 2 ช้อนโต๊ะ + ถั่วลิสงคั่วบดหยาบ',
+      'นมข้นหวานวันชัย 2 ช้อนโต๊ะ + ถั่วลิสงคั่วบดหยาบ',
       'น้ำเต้าหู้งาดำร้อน สำหรับดื่มเคียง',
     ],
     ingredientsEn: [
-      '3 Haiya Pa Thong Ko cut into bite-sized cubes',
+      '3 Wanchai Pa Thong Ko cut into bite-sized cubes',
       '1 egg whisked with 3 tbsp soy milk & pinch of salt',
       '2 tbsp Condensed Milk Dip + crushed roasted peanuts',
       'Warm Black Sesame Soymilk alongside',
@@ -158,8 +159,8 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
       'ปาท่องโก๋ 1 ตัว (อบให้กรอบแล้วหักเป็นชิ้นเล็ก)',
     ],
     ingredientsEn: [
-      '1 cup Haiya Tofu Pudding in Ginger Syrup',
-      '1 portion Haiya Pearl Barley topping',
+      '1 cup Wanchai Tofu Pudding in Ginger Syrup',
+      '1 portion Wanchai Pearl Barley topping',
       '1 crispy Pa Thong Ko broken into warm croutons',
     ],
     stepsTh: [
@@ -238,7 +239,7 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
         <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
             <ChefHat className="w-4 h-4" />
-            <span>{lang === 'th' ? 'ครัวสร้างสรรค์ยามเช้า · หายยา เชียงใหม่' : 'Haiya Home Breakfast Kitchen'}</span>
+            <span>{lang === 'th' ? 'ครัวสร้างสรรค์ยามเช้า · วันชัย เชียงใหม่' : 'Wanchai Home Breakfast Kitchen'}</span>
           </div>
           <h2
             id="recipes-section-heading"
@@ -250,8 +251,8 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {lang === 'th'
-              ? 'หยิบเมนูโปรดจากร้านไปต่อยอดเป็นมื้อเช้าจานพิเศษที่บ้าน กดดูวัตถุดิบหรือสั่งจากแคตตาล็อกได้ทันที'
-              : 'Turn freshly brewed Haiya soy milk and crisp oil-spun Pa Thong Ko into chef-inspired morning dishes at home—with direct links to shop every ingredient.'}
+              ? 'หยิบเมนูโปรดจากร้านวันชัยไปต่อยอดเป็นมื้อเช้าจานพิเศษที่บ้าน กดดูวัตถุดิบหรือสั่งจากแคตตาล็อกได้ทันที'
+              : 'Turn freshly brewed Wanchai soy milk and crisp oil-spun Pa Thong Ko into chef-inspired morning dishes at home—with direct links to shop every ingredient.'}
           </p>
         </div>
 
@@ -280,6 +281,15 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
           ))}
         </div>
       </div>
+
+      {/* 15-Second Pa Thong Ko Breakfast Preparation Loop Showcase */}
+      <PaThongKoPrepLoop
+        lang={lang}
+        onOrderPaThongKo={() => {
+          const snack = products.find((p) => p.id === 'snack-1') || products[0];
+          if (snack) onBrowseCatalogProduct(snack);
+        }}
+      />
 
       {/* Recipes Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -329,13 +339,13 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                     {lang === 'th' ? recipe.subtitleTh : recipe.subtitleEn}
                   </p>
 
-                  {/* Featured Haiya Catalog Ingredients (Direct Links to Catalog & Quick Add) */}
+                  {/* Featured Wanchai Catalog Ingredients (Direct Links to Catalog & Quick Add) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-rose-500" />
                         <span>
-                          {lang === 'th' ? 'วัตถุดิบจากหน้าร้านหายยา' : 'Shop Recipe Ingredients'}
+                          {lang === 'th' ? 'วัตถุดิบจากหน้าร้านวันชัย' : 'Shop Recipe Ingredients'}
                         </span>
                       </span>
                     </div>

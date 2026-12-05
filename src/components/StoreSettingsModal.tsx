@@ -186,7 +186,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     ...prev,
                     promptpay: { ...prev.promptpay, accountName: e.target.value }
                   }))}
-                  placeholder="น้ำเต้าหู้หายยา วัวลาย ซอย 2 (Haiya Soy Milk)"
+                  placeholder="น้ำเต้าหู้วันชัย วัวลาย ซอย 2 (Wanchai Soy Milk)"
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-rose-500/20"
                 />
               </div>
@@ -284,7 +284,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     ...prev,
                     social: { ...prev.social, facebookUrl: e.target.value }
                   }))}
-                  placeholder="https://facebook.com/haiyasoymilk"
+                  placeholder="https://facebook.com/wanchaisoymilk"
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                 />
               </div>
@@ -303,7 +303,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, instagramUrl: e.target.value }
                     }))}
-                    placeholder="https://instagram.com/haiyasoymilk"
+                    placeholder="https://instagram.com/wanchaisoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                   <input
@@ -313,7 +313,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, instagramHandle: e.target.value }
                     }))}
-                    placeholder="@haiyasoymilk"
+                    placeholder="@wanchaisoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                 </div>
@@ -333,7 +333,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, lineId: e.target.value }
                     }))}
-                    placeholder="@haiyasoymilk"
+                    placeholder="@wanchaisoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                   <input
@@ -343,7 +343,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       ...prev,
                       social: { ...prev.social, lineUrl: e.target.value }
                     }))}
-                    placeholder="https://line.me/ti/p/@haiyasoymilk"
+                    placeholder="https://line.me/ti/p/@wanchaisoymilk"
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                   />
                 </div>
@@ -362,7 +362,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     ...prev,
                     social: { ...prev.social, tiktokUrl: e.target.value }
                   }))}
-                  placeholder="https://tiktok.com/@haiyasoymilk"
+                  placeholder="https://tiktok.com/@wanchaisoymilk"
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white outline-none"
                 />
               </div>
@@ -435,7 +435,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                 <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
                   <div className="space-y-0.5">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      {lang === 'th' ? 'ทดสอบเสียงกระดิ่งร้านหายยา' : 'Preview Chime Sound'}
+                      {lang === 'th' ? 'ทดสอบเสียงกระดิ่งร้านวันชัย' : 'Preview Chime Sound'}
                     </span>
                     <p className="text-[10px] text-slate-400">
                       {lang === 'th' ? 'โน้ตเพลง 3 โทน ฮาร์โมนิก C5-E5-G5 เสียงนุ่มเป็นมิตร ไม่แสบหู' : 'Synthesized 3-tone C5-E5-G5 harmonic bell melody'}

@@ -117,7 +117,7 @@ export const CategoryDropdown: React.FC<CategoryDropdownProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex-1 min-w-[220px] flex items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-2 rounded-2xl shadow-sm transition-all duration-200 active:scale-98 cursor-pointer ${
+          className={`flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] flex items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-2 rounded-2xl shadow-sm transition-all duration-200 active:scale-98 cursor-pointer ${
             isOpen 
               ? 'border-rose-500 ring-4 ring-rose-500/10' 
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'

@@ -1,5 +1,5 @@
 /**
- * Web Audio API Notification System for Haiya Soy Milk Order Tracker
+ * Web Audio API Notification System for Wanchai Soy Milk Order Tracker
  * Synthesizes a subtle, pleasant chime for order status changes (especially 'ready').
  * No external audio files or dependencies required.
  */

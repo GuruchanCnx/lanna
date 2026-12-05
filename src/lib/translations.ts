@@ -214,10 +214,10 @@ export interface TranslationDict {
 
 export const translations: Record<Language, TranslationDict> = {
   th: {
-    appName: "น้ำเต้าหู้หายยา & ถุงเก็บความเย็นล้านนา",
+    appName: "น้ำเต้าหู้วันชัย & ถุงเก็บความเย็นล้านนา",
     slogan: "น้ำเต้าหู้สดคั้นมืออุดมด้วยโปรตีนจากพืชคุณภาพสูง ไอโซฟลาโวน และสารต้านอนุมูลอิสระ ช่วยลดระดับคอเลสเตอรอล บำรุงหลอดเลือดหัวใจ เสริมสร้างมวลกระดูก และปรับสมดุลระบบย่อยอาหารอย่างเป็นธรรมชาติเมื่อดื่มเป็นประจำทุกวัน",
     tagline: "🌱 ศาสตร์แห่งการฟื้นฟูสุขภาพ: คุณค่าบริสุทธิ์จากถั่วเหลืองธรรมชาติ 100%",
-    heroCatchphrase: "อุ่นสดใหม่ทุกหยด หอมละมุนทุกคำ... สุขภาพดีเริ่มต้นที่น้ำเต้าหู้วัวลาย ซอย 2",
+    heroCatchphrase: "อุ่นสดใหม่ทุกหยด หอมละมุนทุกคำ... สุขภาพดีเริ่มต้นที่น้ำเต้าหู้วันชัย วัวลาย ซอย 2",
     heroSalesSubphrase: "🔥 ปรุงสดใหม่แก้วต่อแก้ว • พกแก้วมาเองลดทันที 2.- • ร้อนๆ จากเตาพร้อมรับใน 10 นาที",
     heroEditorialTitle: "พลังสารอาหารและคุณประโยชน์แท้ เพื่อผู้ที่ดื่มน้ำเต้าหู้เป็นประจำ",
     heroCtaText: "สั่งซื้อของอร่อยทันที (Order Now)",
@@ -230,7 +230,7 @@ export const translations: Record<Language, TranslationDict> = {
     bagFeatureDesc: "ออกแบบตามภูมิปัญญาชาวเชียงใหม่ น้ำหนักเบาพิเศษ พกพาสะดวก ช่วยรักษาอุณหภูมิเครื่องดื่มร้อนหรือเย็นได้นานกว่า 6 ชั่วโมง ผลิตจากผ้าทอพื้นเมืองวัวลาย",
     bringVesselTitle: "ลดทันที 2 บาท! เมื่อนำแก้วมาเอง",
     bringVesselDesc: "ร่วมรักษ์โลกกับเรา เพียงนำแก้วหรือกระบอกน้ำมาเอง (ขนาด 350 มล.) สำหรับใส่เครื่องดื่ม รับส่วนลดทันที 2 บาทต่อแก้ว",
-    pickupAddressTitle: "จุดรับสินค้า (ร้านน้ำเต้าหู้หายยา)",
+    pickupAddressTitle: "จุดรับสินค้า (ร้านน้ำเต้าหู้วันชัย)",
     pickupAddress: "15/4 ซอย 2 ถนนวัวลาย ตำบลหายยา อำเภอเมือง เชียงใหม่ 50100",
     openInGoogleMaps: "เปิดใน Google Maps",
     copiedAddress: "คัดลอกที่อยู่แล้ว!",
@@ -352,7 +352,7 @@ export const translations: Record<Language, TranslationDict> = {
 
     // Sharing
     shareTitle: "แชร์ความอร่อย",
-    sharePrompt: "แชร์ร้านน้ำเต้าหู้หายยาและถุงเก็บความเย็นล้านนาให้เพื่อนๆ",
+    sharePrompt: "แชร์ร้านน้ำเต้าหู้วันชัยและถุงเก็บความเย็นล้านนาให้เพื่อนๆ",
     shareSuccess: "คัดลอกลิงก์สำหรับแชร์แล้ว!",
     
     // Admin
@@ -425,10 +425,10 @@ export const translations: Record<Language, TranslationDict> = {
     nextTip: "ดูทิปถัดไป"
   },
   en: {
-    appName: "Haiya Soy Milk & Lanna Thermal Bags",
+    appName: "Wanchai Soy Milk & Lanna Thermal Bags",
     slogan: "Freshly simmered whole-bean soy milk delivers complete plant protein, active isoflavones, and cellular antioxidants that naturally reduce LDL cholesterol, safeguard cardiovascular health, strengthen bone density, and promote smooth gut vitality for daily drinkers.",
     tagline: "🌱 Plant-Powered Wellness Ritual: 100% Pure Natural Nutrition",
-    heroCatchphrase: "Piping Hot, Pure & Fresh to the Last Drop... Your Daily Wellness on Wua Lai Road",
+    heroCatchphrase: "Piping Hot, Pure & Fresh to the Last Drop... Daily Wellness by Wanchai",
     heroSalesSubphrase: "🔥 Freshly Brewed to Order • Save 2฿ with Your Own Cup • Fast 10-Min Kitchen Pickup",
     heroEditorialTitle: "The Science of Daily Soy Milk: Nutrition & Vitality for Regular Drinkers",
     heroCtaText: "Order Fresh Now (Order Now)",
@@ -441,7 +441,7 @@ export const translations: Record<Language, TranslationDict> = {
     bagFeatureDesc: "Designed inspired by Chiang Mai heritage. Ultra-lightweight, easy to carry, keeping beverages cold or hot for over 6 hours. Crafted from authentic Wua Lai local handwoven textiles.",
     bringVesselTitle: "Save 2 Baht! Bring Your Own Vessel",
     bringVesselDesc: "Join our green initiative! Bring your own cup or bottle (350ml capacity) for drinks and get a 2 Baht discount instantly on each drink.",
-    pickupAddressTitle: "Pickup Point (Haiya Soy Milk)",
+    pickupAddressTitle: "Pickup Point (Wanchai Soy Milk)",
     pickupAddress: "15/4 Soi 2, Wua Lai Road, Tambon Hai Ya, Amphoe Mueang, Chiang Mai 50100",
     openInGoogleMaps: "Open in Google Maps",
     copiedAddress: "Address copied to clipboard!",
@@ -563,7 +563,7 @@ export const translations: Record<Language, TranslationDict> = {
 
     // Sharing
     shareTitle: "Share Deliciousness",
-    sharePrompt: "Share Haiya Soy Milk & Lanna Thermal Bags with your friends",
+    sharePrompt: "Share Wanchai Soy Milk & Lanna Thermal Bags with your friends",
     shareSuccess: "Share link copied to clipboard!",
     
     // Admin

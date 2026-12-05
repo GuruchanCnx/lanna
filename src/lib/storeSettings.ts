@@ -57,19 +57,19 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   },
   promptpay: {
     accountNumber: "089-556-7890",
-    accountName: "น้ำเต้าหู้หายยา วัวลาย ซอย 2 (Haiya Soy Milk)",
+    accountName: "น้ำเต้าหู้วันชัย วัวลาย ซอย 2 (Wanchai Soy Milk)",
     bankName: "ธนาคารกสิกรไทย (Kasikornbank)",
     promptPayNote: "สแกน QR Code แล้วระบบจะตรวจสอบและส่งเข้าครัวปรุงสดทันที"
   },
   social: {
-    facebookUrl: "https://facebook.com/haiyasoymilk",
-    facebookName: "น้ำเต้าหู้หายยา วัวลาย ซอย 2 เชียงใหม่",
-    instagramUrl: "https://instagram.com/haiyasoymilk",
-    instagramHandle: "@haiyasoymilk",
-    lineId: "@haiyasoymilk",
-    lineUrl: "https://line.me/ti/p/@haiyasoymilk",
-    tiktokUrl: "https://tiktok.com/@haiyasoymilk",
-    tiktokHandle: "@haiyasoymilk",
+    facebookUrl: "https://facebook.com/wanchaisoymilk",
+    facebookName: "น้ำเต้าหู้วันชัย วัวลาย ซอย 2 เชียงใหม่",
+    instagramUrl: "https://instagram.com/wanchaisoymilk",
+    instagramHandle: "@wanchaisoymilk",
+    lineId: "@wanchaisoymilk",
+    lineUrl: "https://line.me/ti/p/@wanchaisoymilk",
+    tiktokUrl: "https://tiktok.com/@wanchaisoymilk",
+    tiktokHandle: "@wanchaisoymilk",
     phoneNumber: "089-556-7890"
   },
   fulfillment: {
@@ -82,8 +82,8 @@ export const LOCATION_PRESETS: { labelTh: string; labelEn: string; data: Partial
     labelTh: "สาขาถนนวัวลาย ซอย 2 (จุดรับสินค้าหลัก)",
     labelEn: "Wua Lai Road Soi 2 (Main Pickup Location)",
     data: {
-      branchNameTh: "น้ำเต้าหู้วัวลาย ซอย 2 (หายยา เชียงใหม่)",
-      branchNameEn: "Wua Lai Soi 2 Soy Milk Shop (Haiya, Chiang Mai)",
+      branchNameTh: "น้ำเต้าหู้วันชัย วัวลาย ซอย 2 (เชียงใหม่)",
+      branchNameEn: "Wanchai Soy Milk Shop (Wua Lai Soi 2, Chiang Mai)",
       addressTh: "15/4 ถนนวัวลาย ซอย 2 ตำบลหายยา อำเภอเมืองเชียงใหม่ จังหวัดเชียงใหม่ 50100",
       addressEn: "15/4 Wua Lai Road Soi 2, Tambon Hai Ya, Amphoe Mueang, Chiang Mai 50100",
       lat: 18.779833,

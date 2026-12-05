@@ -7,6 +7,20 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  #root {
+    overflow-x: clip;
+    max-width: 100%;
+    width: 100%;
   }
 
   .font-mono {
@@ -32,8 +46,15 @@
 /* Apple DUO / Foldable Dual-Segment Adaptive Grid */
 .duo-split-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.duo-split-grid > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (min-width: 768px) {

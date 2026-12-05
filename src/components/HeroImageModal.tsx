@@ -174,7 +174,7 @@ export const HeroImageModal: React.FC<HeroImageModalProps> = ({
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent flex items-end p-4">
                 <span className="text-white text-xs font-bold drop-shadow-md">
-                  {lang === 'th' ? 'หายยา น้ำเต้าหู้ & ถุงเก็บความเย็นล้านนา' : 'Haiya Soy Milk & Lanna Cooler Bags'}
+                  {lang === 'th' ? 'วันชัย น้ำเต้าหู้ & ถุงเก็บความเย็นล้านนา' : 'Wanchai Soy Milk & Lanna Cooler Bags'}
                 </span>
               </div>
             </div>

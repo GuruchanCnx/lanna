@@ -36,8 +36,8 @@ const ORDER_TIPS: OrderTip[] = [
     badgeEn: 'Serving Suggestion',
     titleTh: 'ทานคู่สังขยา & นมข้นตอนร้อนๆ',
     titleEn: 'Dip in Pandan Kaya While Hot',
-    tipTh: 'ปาท่องโก๋สูตรหายยาทอดด้วยน้ำมันรำข้าว 100% สะบัดน้ำมันจนแห้งสนิท เมื่อจิ้มกับสังขยาใบเตยสดหรือนมข้นหวาน จะได้รสสัมผัสกรอบนอกนุ่มฟูไม่อมน้ำมัน!',
-    tipEn: 'Haiya Pa Thong Ko is fried in 100% fresh rice bran oil and centrifugally drained. Dip into fresh pandan kaya or condensed milk for the ultimate crisp outside and pillowy softness.'
+    tipTh: 'ปาท่องโก๋สูตรวันชัยทอดด้วยน้ำมันรำข้าว 100% สะบัดน้ำมันจนแห้งสนิท เมื่อจิ้มกับสังขยาใบเตยสดหรือนมข้นหวาน จะได้รสสัมผัสกรอบนอกนุ่มฟูไม่อมน้ำมัน!',
+    tipEn: 'Wanchai Pa Thong Ko is fried in 100% fresh rice bran oil and centrifugally drained. Dip into fresh pandan kaya or condensed milk for the ultimate crisp outside and pillowy softness.'
   },
   {
     id: 'patongko-health',
@@ -58,7 +58,7 @@ const ORDER_TIPS: OrderTip[] = [
     badgeEn: 'Nutrition Wisdom',
     titleTh: 'ถั่วเหลืองเชียงใหม่ Non-GMO 100%',
     titleEn: '100% Local Non-GMO Soybeans',
-    tipTh: 'น้ำเต้าหู้หายยาคั้นสดจากถั่วเหลืองบนดอยเชียงใหม่ ต้มด้วยหม้อทองเหลืองโบราณ อุดมไปด้วยโปรตีนพืช และไอโซฟลาโวน (Isoflavones) ช่วยบำรุงเซลล์ผิวและหัวใจ',
+    tipTh: 'น้ำเต้าหู้วันชัยคั้นสดจากถั่วเหลืองบนดอยเชียงใหม่ ต้มด้วยหม้อทองเหลืองโบราณ อุดมไปด้วยโปรตีนพืช และไอโซฟลาโวน (Isoflavones) ช่วยบำรุงเซลล์ผิวและหัวใจ',
     tipEn: 'Our soy milk is freshly pressed from highland Chiang Mai non-GMO soybeans and boiled in brass cauldrons—packed with plant protein and natural cell-protecting isoflavones.'
   },
   {
@@ -120,12 +120,12 @@ const ORDER_TIPS: OrderTip[] = [
     id: 'heritage-wualai',
     matchKeys: [],
     icon: '🏮',
-    badgeTh: 'เรื่องเล่าหายยา',
-    badgeEn: 'Haiya Heritage Story',
+    badgeTh: 'เรื่องเล่าวันชัย',
+    badgeEn: 'Wanchai Heritage Story',
     titleTh: 'เตาต้มน้ำเต้าหู้คู่เมืองเชียงใหม่',
     titleEn: 'Chiang Mai Heritage Tradition',
-    tipTh: 'ร้านหายยาวัวลาย ซอย 2 ตื่นมาจุดเตาต้มน้ำเต้าหู้ตั้งแต่ก่อนรุ่งสาง ส่งต่อความใส่ใจและความอบอุ่นให้ชาวเชียงใหม่และนักท่องเที่ยวมาอย่างยาวนาน',
-    tipEn: 'Haiya at Wua Lai Soi 2 fires its brass cauldrons before dawn, crafting authentic warm nourishment with love for Chiang Mai locals and travelers.'
+    tipTh: 'ร้านวันชัย วัวลาย ซอย 2 ตื่นมาจุดเตาต้มน้ำเต้าหู้ตั้งแต่ก่อนรุ่งสาง ส่งต่อความใส่ใจและความอบอุ่นให้ชาวเชียงใหม่และนักท่องเที่ยวมาอย่างยาวนาน',
+    tipEn: 'Wanchai at Wua Lai Soi 2 fires its brass cauldrons before dawn, crafting authentic warm nourishment with love for Chiang Mai locals and travelers.'
   }
 ];
 

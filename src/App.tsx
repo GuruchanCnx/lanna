@@ -736,11 +736,11 @@ function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col transition-colors duration-300 relative selection:bg-rose-500/20 selection:text-rose-600">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col transition-colors duration-300 relative selection:bg-rose-500/20 selection:text-rose-600">
       
       {/* MINIMAL LIQUID GLASS TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-40 liquid-glass-surface border-b border-slate-200/60 dark:border-white/10 pt-safe px-safe transition-colors">
-        <div className="max-w-6xl mx-auto h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 w-full liquid-glass-surface border-b border-slate-200/60 dark:border-white/10 pt-safe px-safe transition-colors">
+        <div className="max-w-6xl w-full min-w-0 mx-auto h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Left: Concise Brand Wordmark & Live Kitchen Dot */}
           <button
@@ -749,22 +749,22 @@ function App() {
               setActiveTab('home');
               setIsMobileNavOpen(false);
             }}
-            className="flex items-center gap-2.5 cursor-pointer active:scale-95 transition-transform group min-h-[44px] pr-2 text-left"
+            className="flex items-center gap-2.5 cursor-pointer active:scale-95 transition-transform group min-h-[44px] min-w-0 pr-1 text-left"
           >
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 flex items-center justify-center text-white shadow-md shadow-rose-500/25 flex-shrink-0">
               <Coffee className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="leading-tight min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <span className="font-black text-sm tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                  {lang === 'th' ? 'หายยา' : 'Haiya'}
+                  {lang === 'th' ? 'วันชัย' : 'Wanchai'}
                 </span>
-                <span className="hidden xs:inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="hidden xs:inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
                   {lang === 'th' ? 'วัวลาย ซ.2' : 'Wua Lai'}
                 </span>
               </div>
-              <p className="text-[10px] font-semibold text-rose-500 dark:text-rose-400 hidden sm:block whitespace-nowrap">
+              <p className="text-[10px] font-semibold text-rose-500 dark:text-rose-400 hidden sm:block whitespace-nowrap truncate">
                 {lang === 'th' ? 'น้ำเต้าหู้ & ปาท่องโก๋' : 'Soy Milk & Pa Thong Ko'}
               </p>
             </div>
@@ -815,7 +815,7 @@ function App() {
           </nav>
 
           {/* Right: Streamlined Actions + Top-Right Slide-Out Menu Trigger (< lg) */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <button
               type="button"
               onClick={handleFocusSearchFromThumb}
@@ -978,7 +978,7 @@ function App() {
                       {lang === 'th' ? 'เมนู & ตั้งค่า' : 'Menu & Settings'}
                     </p>
                     <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      {lang === 'th' ? 'หายยา · วัวลาย ซอย 2' : 'Haiya · Wua Lai Soi 2'}
+                      {lang === 'th' ? 'วันชัย · วัวลาย ซอย 2' : 'Wanchai · Wua Lai Soi 2'}
                     </p>
                   </div>
                 </div>
@@ -1264,7 +1264,7 @@ function App() {
       )}
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 px-4 py-6 max-w-6xl w-full mx-auto pb-28 lg:pb-12">
+      <main className="flex-1 px-3 sm:px-4 py-5 sm:py-6 max-w-6xl w-full min-w-0 mx-auto pb-28 lg:pb-12">
         
         {/* SIMPLE MODE HEADER GUIDE (For seniors & kids) */}
         {isSimple && (
@@ -1283,29 +1283,15 @@ function App() {
         
         {/* TAB 1: HOME */}
         {activeTab === 'home' && (
-          <div className="space-y-6">
-            {/* 1. HERO WALL LANDING PAGE HEADER WITH SALES CATCHPHRASE */}
-            <div className="text-center space-y-3 max-w-3xl mx-auto pt-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-black tracking-wide border border-rose-500/20 shadow-sm animate-fade-in">
-                <Sparkles className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-                <span>{t.tagline}</span>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-slate-800 dark:text-white leading-tight tracking-tight text-balance">
-                {t.heroCatchphrase}
-              </h1>
-
-              <p className="text-xs sm:text-sm md:text-base font-bold text-rose-600 dark:text-rose-400 tracking-wide max-w-2xl mx-auto">
-                {t.heroSalesSubphrase}
-              </p>
-            </div>
-
-            {/* 2. CINEMATIC HERO WALL IMAGE CENTERPIECE WITH SALES OVERLAYS & CTA */}
-            <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border border-white/40 dark:border-white/10 bg-slate-900 group min-h-[340px] sm:min-h-[420px] md:min-h-[460px] flex flex-col justify-between p-4 sm:p-6 md:p-8">
-              {/* Background Hero Image */}
-              <img 
-                src={heroImage} 
-                alt="Chiang Mai Soy Milk & Culture" 
+          <div className="space-y-6 min-w-0">
+            {/* MINIMALISTIC HERO WALL SHOWCASE */}
+            <section
+              aria-label={lang === 'th' ? 'ภาพปกหน้าร้านวันชัย' : 'Wanchai Storefront Hero'}
+              className="relative w-full rounded-3xl overflow-hidden shadow-xl border border-white/40 dark:border-white/10 bg-slate-900 group min-h-[340px] sm:min-h-[420px] md:min-h-[460px] flex flex-col justify-between p-5 sm:p-7 md:p-9"
+            >
+              <img
+                src={heroImage}
+                alt={lang === 'th' ? 'วันชัย น้ำเต้าหู้ & ปาท่องโก๋ วัวลาย ซอย 2' : 'Wanchai Soy Milk & Pa Thong Ko Chiang Mai'}
                 fetchPriority="high"
                 referrerPolicy="no-referrer"
                 onError={(e) => {
@@ -1315,72 +1301,64 @@ function App() {
                     target.src = '/images/chiangmai-bag.png';
                   }
                 }}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-103"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/50 pointer-events-none" />
+              {/* Clean bottom-weighted gradient scrim so hero photo breathes unobstructed */}
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-slate-950/15 pointer-events-none" />
 
-              {/* Top Floating Badges */}
-              <div className="relative z-10 flex items-start justify-between gap-2">
-                <div className="px-3 py-1.5 bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-white/20 text-white flex items-center gap-2 shadow-lg">
-                  <Flame className="w-4 h-4 text-amber-400 animate-pulse flex-shrink-0" />
-                  <span className="text-[11px] sm:text-xs font-black tracking-wide">
-                    {lang === 'th' ? 'เตาต้มสดเปิดบริการ: เช้า 06:00-11:00 • เย็น 16:00-22:00' : 'Kitchen Open: Morning 06:00-11:00 • Evening 16:00-22:00'}
-                  </span>
-                </div>
+              {/* Subtle Top Utility Row (No bulky badges blocking imagery) */}
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <p className="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-white/90 drop-shadow-xs">
+                  {lang === 'th'
+                    ? 'วันชัย · วัวลาย ซ.2 · 06:00–11:00 / 16:00–22:00'
+                    : 'Wanchai · Wua Lai Soi 2 · 06:00–11:00 / 16:00–22:00'}
+                </p>
 
-                {/* Hero Wall Image Edit/Upload Trigger */}
                 <button
                   type="button"
                   onClick={() => setIsHeroModalOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-bold rounded-2xl backdrop-blur-md shadow-lg border border-white/20 transition-all active:scale-95 hover:scale-105 cursor-pointer"
+                  className="p-2.5 bg-slate-950/55 hover:bg-slate-950/80 text-white rounded-full backdrop-blur-md border border-white/20 transition-all active:scale-95 cursor-pointer flex-shrink-0"
                   title={t.editHeroImage}
                   aria-label={t.editHeroImage}
                 >
-                  <Camera className="w-3.5 h-3.5 text-rose-400" />
-                  <span className="hidden sm:inline">{t.editHeroImage}</span>
+                  <Camera className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Bottom Hero Overlay: Sales Prompt & Primary Conversion Actions */}
-              <div className="relative z-10 space-y-4 max-w-2xl mt-auto pt-8">
-                {/* Save 2 Baht Vessel Callout Banner */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-emerald-500/90 text-white rounded-xl text-xs font-black shadow-lg backdrop-blur-md">
-                  <Coffee className="w-4 h-4 animate-bounce" />
-                  <span>{t.bringVesselTitle} — {lang === 'th' ? 'พกกระบอกน้ำมาเอง ลดทันที 2.- ทุกแก้ว!' : 'Bring your own cup, save 2฿ per cup!'}</span>
-                </div>
+              {/* Clean Minimal Bottom Headline & Single Clear CTA */}
+              <div className="relative z-10 space-y-3.5 max-w-2xl mt-auto pt-12">
+                <h1 className="text-2xl sm:text-4xl md:text-[2.6rem] font-black text-white leading-[1.12] tracking-tight drop-shadow-md text-balance">
+                  {lang === 'th'
+                    ? 'น้ำเต้าหู้คั้นสด & ปาท่องโก๋สะบัดน้ำมัน'
+                    : 'Fresh Brass-Pot Soy Milk & Crisp Spun Pa Thong Ko.'}
+                </h1>
 
-                <div className="space-y-1">
-                  <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white leading-tight drop-shadow-md">
-                    {lang === 'th' ? 'ปาท่องโก๋สะบัดน้ำมัน & น้ำเต้าหู้ทรงเครื่องร้อนๆ' : 'Crispy Artisanal Donuts & Steaming Hot Soy Milk'}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 drop-shadow font-medium">
-                    {lang === 'th' 
-                      ? 'สูตรโบราณดั้งเดิมเชียงใหม่ วัตถุดิบธรรมชาติแท้ 100% พร้อมเสิร์ฟถึงมือคุณ'
-                      : 'Authentic Chiang Mai heritage recipe, 100% natural, freshly prepared to order.'}
-                  </p>
-                </div>
+                <p className="text-xs sm:text-sm text-slate-200/95 font-medium leading-relaxed max-w-xl">
+                  {lang === 'th'
+                    ? 'ถั่วเหลืองดอย Non-GMO 100% ปรุงร้อนตามออเดอร์ · พกแก้วมาเองลดทันที ฿2'
+                    : '100% Non-GMO hill soybeans brewed to order · Bring your own cup to save ฿2.'}
+                </p>
 
-                {/* Conversion Buttons on Hero */}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => selectTab('menu')}
-                    className="px-6 py-3.5 bg-rose-500 hover:bg-rose-600 text-white font-black rounded-2xl shadow-xl shadow-rose-500/30 transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm cursor-pointer"
+                    className="min-h-[44px] px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white font-black rounded-2xl shadow-lg shadow-rose-500/30 transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm cursor-pointer"
                   >
-                    <span>{t.heroCtaText}</span>
+                    <span>{lang === 'th' ? 'สั่งเมนูหน้าร้าน' : 'Order Fresh Now'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => selectTab('bestsellers')}
-                    className="px-5 py-3.5 bg-white/90 hover:bg-white text-slate-900 font-black rounded-2xl shadow-xl backdrop-blur-md transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm cursor-pointer"
+                    className="min-h-[44px] px-4 py-3 text-white/95 hover:text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer underline underline-offset-4 decoration-white/40 hover:decoration-white"
                   >
-                    <span>{t.heroSecondaryCta}</span>
+                    {lang === 'th' ? 'เมนูขายดียอดนิยม' : 'Best Sellers'}
                   </button>
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* 2B. QUICK REORDER SUGGESTION BADGE (Appears when customer has a recurring order pattern) */}
             {recurringQuickReorder && (
@@ -1493,8 +1471,8 @@ function App() {
               <div className="space-y-2.5 max-w-xl">
                 <p className="text-[11px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">
                   {lang === 'th'
-                    ? 'หายยา · วัวลาย ซอย 2 · จุดเตาตั้งแต่ 06:00 น.'
-                    : 'Haiya · Wua Lai Soi 2 · Fired Since 06:00 AM'}
+                    ? 'วันชัย · วัวลาย ซอย 2 · จุดเตาตั้งแต่ 06:00 น.'
+                    : 'Wanchai · Wua Lai Soi 2 · Fired Since 06:00 AM'}
                 </p>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
                   {lang === 'th'
@@ -1943,12 +1921,12 @@ function App() {
                 </div>
                 <div>
                   <h3 className="font-black text-xl text-slate-800 dark:text-white tracking-tight">
-                    {lang === 'th' ? "เข้าสู่ระบบสมาชิก" : "Sign In to Haiya Member"}
+                    {lang === 'th' ? "เข้าสู่ระบบสมาชิกวันชัย" : "Sign In to Wanchai Member"}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
                     {lang === 'th' 
                       ? "เข้าสู่ระบบเพื่อสะสมแต้ม ดูประวัติการสั่งซื้อ และรับสิทธิพิเศษมากมาย" 
-                      : "Sign in to track orders, save favorites, and enjoy exclusive Haiya rewards."}
+                      : "Sign in to track orders, save favorites, and enjoy exclusive Wanchai rewards."}
                   </p>
                 </div>
                 <button

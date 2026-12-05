@@ -116,7 +116,7 @@ export function exportOrdersToCSV(orders: Order[], lang: Language): boolean {
   const nowStr = new Date().toISOString().slice(0, 10);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', `haiya_order_history_${nowStr}.csv`);
+  link.setAttribute('download', `wanchai_order_history_${nowStr}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -189,7 +189,7 @@ export function exportInventoryToCSV(products: Product[], lang: Language): boole
   const nowStr = new Date().toISOString().slice(0, 10);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', `haiya_inventory_report_${nowStr}.csv`);
+  link.setAttribute('download', `wanchai_inventory_report_${nowStr}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
