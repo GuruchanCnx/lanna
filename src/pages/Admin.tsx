@@ -13,6 +13,7 @@ import { StoreSettingsModal } from '../components/StoreSettingsModal';
 import { MapEditModal } from '../components/MapEditModal';
 import { triggerHaptic } from '../lib/haptics';
 import { getAgenticStockInsights } from '../lib/smartAgent';
+import { InventoryMenuInfographics } from '../components/InventoryMenuInfographics';
 
 interface AdminProps {
   lang: Language;
@@ -466,6 +467,15 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
               </div>
             </div>
           </div>
+
+          {/* Quick-Reading Inventory & Menu Management Reports with Infographics */}
+          <InventoryMenuInfographics
+            products={products}
+            orders={orders}
+            lang={lang}
+            onSelectCategory={(cat) => setCatFilter((prev) => (prev === cat ? 'all' : cat))}
+            onSelectStockFilter={(sf) => setStockFilter(sf)}
+          />
 
           {/* Agentic Stock Velocity & Restock Advisor */}
           <div className="liquid-glass-card rounded-3xl p-5 border border-rose-500/20 bg-gradient-to-r from-rose-500/6 via-amber-500/6 to-transparent space-y-3">

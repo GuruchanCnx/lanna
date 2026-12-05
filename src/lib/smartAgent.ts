@@ -195,3 +195,98 @@ export function getAgenticStockInsights(
     return diff !== 0 ? diff : a.product.stock - b.product.stock;
   });
 }
+
+export interface RecurringFavoriteItem {
+  product: Product;
+  suggestedQty: number;
+  orderCount: number;
+  options?: Order['items'][0]['options'];
+}
+
+export interface RecurringOrderSuggestion {
+  items: RecurringFavoriteItem[];
+  totalOrdersAnalyzed: number;
+  matchedOrdersCount: number;
+  totalPrice: number;
+  totalUnits: number;
+}
+
+/**
+ * Detects a recurring order pattern from the customer's historical orders.
+ * Returns a Quick Reorder bundle only when at least one in-stock favorite has been
+ * ordered repeatedly (in >= 2 orders) or when the user has >= 2 historical orders
+ * with repeat items.
+ */
+export function getRecurringOrderSuggestion(
+  products: Product[],
+  orders: Order[]
+): RecurringOrderSuggestion | null {
+  if (!orders || orders.length < 2 || !products || products.length === 0) {
+    return null;
+  }
+
+  interface Agg {
+    orderIds: Set<string>;
+    totalQty: number;
+    latestOptions?: Order['items'][0]['options'];
+  }
+
+  const byProduct = new Map<string, Agg>();
+
+  orders.forEach((order) => {
+    (order.items || []).forEach((item) => {
+      const entry = byProduct.get(item.productId) || {
+        orderIds: new Set<string>(),
+        totalQty: 0,
+        latestOptions: item.options,
+      };
+      entry.orderIds.add(order.id);
+      entry.totalQty += Math.max(1, item.quantity || 1);
+      if (item.options && !entry.latestOptions) {
+        entry.latestOptions = item.options;
+      }
+      byProduct.set(item.productId, entry);
+    });
+  });
+
+  const recurringCandidates: RecurringFavoriteItem[] = [];
+
+  byProduct.forEach((agg, productId) => {
+    if (agg.orderIds.size < 2) return;
+    const product = products.find((p) => p.id === productId);
+    if (!product || product.stock <= 0) return;
+
+    const avgQty = Math.max(1, Math.round(agg.totalQty / agg.orderIds.size));
+    const suggestedQty = Math.min(product.stock, Math.min(avgQty, 4));
+
+    recurringCandidates.push({
+      product,
+      suggestedQty,
+      orderCount: agg.orderIds.size,
+      options: agg.latestOptions,
+    });
+  });
+
+  if (recurringCandidates.length === 0) return null;
+
+  recurringCandidates.sort((a, b) => {
+    if (b.orderCount !== a.orderCount) return b.orderCount - a.orderCount;
+    return b.suggestedQty - a.suggestedQty;
+  });
+
+  const topItems = recurringCandidates.slice(0, 3);
+  const totalPrice = topItems.reduce(
+    (sum, it) => sum + it.product.price * it.suggestedQty,
+    0
+  );
+  const totalUnits = topItems.reduce((sum, it) => sum + it.suggestedQty, 0);
+
+  return {
+    items: topItems,
+    totalOrdersAnalyzed: orders.length,
+    matchedOrdersCount: topItems[0].orderCount,
+    totalPrice,
+    totalUnits,
+  };
+}
+

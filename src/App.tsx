@@ -5,7 +5,7 @@ import {
   Heart, ArrowRight, LogIn, LogOut, Clock,
   Search, X, Camera, MessageSquare, Flame, Settings as SettingsIcon,
   RotateCcw, Filter, Calendar, Download, Menu, FileSpreadsheet,
-  Activity, Smartphone, AlertTriangle, Plus, ChefHat
+  Activity, Smartphone, AlertTriangle, Plus, ChefHat, Check
 } from 'lucide-react';
 import { translations, Language } from './lib/translations';
 import { db } from './lib/firebaseMock';
@@ -34,7 +34,7 @@ import { CategoryDropdown } from './components/CategoryDropdown';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
 import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
-import { getAgenticRecommendation } from './lib/smartAgent';
+import { getAgenticRecommendation, getRecurringOrderSuggestion } from './lib/smartAgent';
 
 function App() {
   // Localization & Theme states
@@ -56,6 +56,7 @@ function App() {
   });
   const [csvSuccessAlert, setCsvSuccessAlert] = useState<boolean>(false);
   const [stockNotice, setStockNotice] = useState<string | null>(null);
+  const [quickReorderJustAdded, setQuickReorderJustAdded] = useState<boolean>(false);
 
   // Auth & Database states
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -609,6 +610,89 @@ function App() {
     () => getAgenticRecommendation(products, userOrders, favorites),
     [products, userOrders, favorites]
   );
+
+  const recurringQuickReorder = useMemo(
+    () => (currentUser ? getRecurringOrderSuggestion(products, userOrders) : null),
+    [currentUser, products, userOrders]
+  );
+
+  const handleQuickReorderFavorites = () => {
+    if (!recurringQuickReorder) return;
+    let addedAny = false;
+    let cappedAny = false;
+
+    setCart((prevCart) => {
+      const updated = [...prevCart];
+      recurringQuickReorder.items.forEach(({ product, suggestedQty, options }) => {
+        const liveProduct = products.find((p) => p.id === product.id) || product;
+        const alreadyInCart = updated
+          .filter((ci) => ci.product.id === liveProduct.id)
+          .reduce((sum, ci) => sum + ci.quantity, 0);
+        const remainingStock = Math.max(0, liveProduct.stock - alreadyInCart);
+        const qtyToAdd = Math.min(suggestedQty, remainingStock);
+
+        if (qtyToAdd <= 0) {
+          cappedAny = true;
+          return;
+        }
+        if (qtyToAdd < suggestedQty) {
+          cappedAny = true;
+        }
+
+        addedAny = true;
+        const isBeverageItem =
+          liveProduct.isBeverage ||
+          ['beverages', 'soymilk', 'milk', 'drinks'].includes(liveProduct.category);
+        const resolvedOptions = isBeverageItem
+          ? options || { temperature: 'hot', toppings: 'none' }
+          : undefined;
+
+        const existingIdx = updated.findIndex(
+          (ci) =>
+            ci.product.id === liveProduct.id &&
+            JSON.stringify(ci.options) === JSON.stringify(resolvedOptions)
+        );
+
+        if (existingIdx !== -1) {
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            product: liveProduct,
+            quantity: updated[existingIdx].quantity + qtyToAdd,
+          };
+        } else {
+          updated.push({
+            product: liveProduct,
+            quantity: qtyToAdd,
+            vesselDiscount: false,
+            options: resolvedOptions,
+          });
+        }
+      });
+      return updated;
+    });
+
+    if (!addedAny) {
+      showStockAlert(
+        lang === 'th'
+          ? 'ขออภัย เมนูประจำของคุณในขณะนี้สินค้าหมดสต็อกชั่วคราว'
+          : 'Sorry, your recurring favorites are currently out of stock.'
+      );
+      return;
+    }
+
+    if (cappedAny) {
+      showStockAlert(
+        lang === 'th'
+          ? 'เพิ่มเมนูประจำแล้ว (ปรับจำนวนบางรายการตามสต็อกคงเหลือ)'
+          : 'Added favorites (some quantities adjusted for available stock).'
+      );
+    } else {
+      triggerHaptic('medium');
+    }
+
+    setQuickReorderJustAdded(true);
+    setTimeout(() => setQuickReorderJustAdded(false), 3500);
+  };
 
   // Quick menu navigation helpers
   const handleOpenCategoryMenuFromThumb = () => {
@@ -1297,6 +1381,112 @@ function App() {
                 </div>
               </div>
             </div>
+
+            {/* 2B. QUICK REORDER SUGGESTION BADGE (Appears when customer has a recurring order pattern) */}
+            {recurringQuickReorder && (
+              <section
+                aria-label={lang === 'th' ? 'สั่งซ้ำเมนูประจำของคุณ' : 'Quick Reorder Favorites'}
+                className="liquid-glass-card rounded-3xl p-4 sm:p-5 border border-rose-500/25 bg-gradient-to-r from-rose-500/8 via-amber-500/5 to-transparent flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="space-y-2.5 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-black text-rose-600 dark:text-rose-400">
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'th' ? 'แนะนำสั่งซ้ำด่วน (Quick Reorder)' : 'Quick Reorder'}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                      {lang === 'th'
+                        ? `พบประวัติสั่งเมนูประจำ ${recurringQuickReorder.matchedOrdersCount} ครั้ง จาก ${recurringQuickReorder.totalOrdersAnalyzed} ออเดอร์`
+                        : `Recurring across ${recurringQuickReorder.matchedOrdersCount} of ${recurringQuickReorder.totalOrdersAnalyzed} orders`}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {recurringQuickReorder.items.map((fav) => (
+                      <div
+                        key={fav.product.id}
+                        className="flex items-center gap-2 pr-3 pl-1.5 py-1.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/70 dark:border-white/10"
+                      >
+                        <img
+                          src={fav.product.image}
+                          alt={lang === 'th' ? fav.product.nameTh : fav.product.nameEn}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (!target.dataset.fallbackApplied) {
+                              target.dataset.fallbackApplied = '1';
+                              target.src = '/images/patongko-soy.png';
+                            }
+                          }}
+                          className="w-8 h-8 rounded-xl object-cover flex-shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-slate-800 dark:text-white truncate max-w-[160px]">
+                            {lang === 'th' ? fav.product.nameTh : fav.product.nameEn}{' '}
+                            <span className="text-rose-500 tabular-nums">×{fav.suggestedQty}</span>
+                          </p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                            ฿{fav.product.price * fav.suggestedQty}
+                            {fav.options
+                              ? ` · ${
+                                  fav.options.temperature === 'hot'
+                                    ? lang === 'th' ? 'ร้อน' : 'Hot'
+                                    : lang === 'th' ? 'เย็น' : 'Cold'
+                                }${
+                                  fav.options.toppings === 'with'
+                                    ? lang === 'th' ? '+เครื่อง' : '+Toppings'
+                                    : ''
+                                }`
+                              : ''}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleQuickReorderFavorites}
+                    className={`min-h-[44px] px-4 py-2.5 rounded-2xl font-black text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap tabular-nums shadow-md ${
+                      quickReorderJustAdded
+                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20'
+                        : 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
+                    }`}
+                  >
+                    {quickReorderJustAdded ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>{lang === 'th' ? 'ใส่ตะกร้าเรียบร้อย!' : 'Added to Cart!'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <RotateCcw className="w-4 h-4" />
+                        <span>
+                          {lang === 'th'
+                            ? `สั่งเมนูประจำในคลิกเดียว (฿${recurringQuickReorder.totalPrice})`
+                            : `One-Tap Reorder (฿${recurringQuickReorder.totalPrice})`}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {quickReorderJustAdded && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCartOpen(true)}
+                      className="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black text-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    >
+                      {lang === 'th' ? 'เปิดตะกร้า' : 'View Cart'}
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
 
             {/* 3. SHORT, STRIKING EDITORIAL STATEMENT + RECIPES ENTRY */}
             <div className="liquid-glass-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">

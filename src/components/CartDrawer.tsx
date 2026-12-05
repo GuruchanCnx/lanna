@@ -10,6 +10,7 @@ import { db } from '../lib/firebaseMock';
 import { getStoreSettings } from '../lib/storeSettings';
 import { triggerHaptic } from '../lib/haptics';
 import { getSmartCartPairings } from '../lib/smartAgent';
+import { OrderTrackingMap } from './OrderTrackingMap';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -781,8 +782,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* ORDER TRACKING STEP */}
         {step === 'tracking' && activeOrder && (
-          <div className="flex-1 flex flex-col p-5 justify-between">
-            <div className="space-y-6 text-center py-6">
+          <div className="flex-1 flex flex-col p-5 justify-between overflow-y-auto gap-4">
+            <div className="space-y-5 text-center py-3">
               <div className="inline-flex p-4 bg-emerald-500/10 text-emerald-500 rounded-full animate-bounce">
                 <CheckCircle className="w-10 h-10" />
               </div>
@@ -870,6 +871,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Real-time Kitchen & Pickup Map inside CartDrawer Tracking */}
+              <div className="text-left">
+                <OrderTrackingMap
+                  order={{ ...activeOrder, status: trackingStatus }}
+                  lang={lang}
+                  prepProgressPercent={
+                    trackingStatus === 'completed' || trackingStatus === 'ready'
+                      ? 100
+                      : trackingStatus === 'preparing'
+                      ? 55
+                      : 15
+                  }
+                />
               </div>
             </div>
 

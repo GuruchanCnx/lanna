@@ -1,4 +1,4 @@
-import { Order } from './types';
+import { Order, Product } from './types';
 import { Language } from './translations';
 
 /**
@@ -124,3 +124,77 @@ export function exportOrdersToCSV(orders: Order[], lang: Language): boolean {
 
   return true;
 }
+
+export function exportInventoryToCSV(products: Product[], lang: Language): boolean {
+  if (!products || products.length === 0) return false;
+
+  const headersTh = [
+    'รหัสสินค้า (SKU)',
+    'ชื่อเมนู (ไทย)',
+    'ชื่อเมนู (อังกฤษ)',
+    'หมวดหมู่',
+    'ราคาต่อหน่วย (บาท)',
+    'จำนวนคงเหลือ (ชิ้น)',
+    'มูลค่าสต็อกรวม (บาท)',
+    'สถานะสต็อก',
+    'ป้ายกำกับ',
+  ];
+
+  const headersEn = [
+    'SKU ID',
+    'Menu Name (TH)',
+    'Menu Name (EN)',
+    'Category',
+    'Unit Price (THB)',
+    'Stock Qty',
+    'Inventory Value (THB)',
+    'Stock Status',
+    'Badge',
+  ];
+
+  const headers = lang === 'th' ? headersTh : headersEn;
+
+  const escapeCSV = (str: string | number | undefined | null) => {
+    if (str === undefined || str === null) return '""';
+    const text = String(str).replace(/"/g, '""');
+    return `"${text}"`;
+  };
+
+  const rows = products.map((p) => {
+    const status =
+      p.stock <= 0
+        ? lang === 'th' ? 'สินค้าหมดคลัง' : 'Out of Stock'
+        : p.stock <= 15
+        ? lang === 'th' ? 'ใกล้หมด (≤15)' : 'Low Stock (<=15)'
+        : lang === 'th' ? 'พร้อมขาย' : 'Healthy';
+    const value = Number(p.price || 0) * Math.max(0, Number(p.stock || 0));
+
+    return [
+      escapeCSV(p.id),
+      escapeCSV(p.nameTh),
+      escapeCSV(p.nameEn),
+      escapeCSV(p.category),
+      escapeCSV(Number(p.price || 0).toFixed(2)),
+      escapeCSV(p.stock),
+      escapeCSV(value.toFixed(2)),
+      escapeCSV(status),
+      escapeCSV(p.badge || '-'),
+    ].join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.map(escapeCSV).join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const nowStr = new Date().toISOString().slice(0, 10);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `haiya_inventory_report_${nowStr}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  return true;
+}
+

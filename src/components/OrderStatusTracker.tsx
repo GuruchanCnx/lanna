@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Clock, Coffee, Bell, CheckCircle2, RefreshCw, 
   Hourglass, Store, Flame, Volume2, VolumeX, Sparkles,
-  Lightbulb, Shuffle
+  Lightbulb, Shuffle, MapPin, ChevronDown, ChevronUp
 } from 'lucide-react';
+import { OrderTrackingMap } from './OrderTrackingMap';
 import { Language, translations } from '../lib/translations';
 import { Order } from '../lib/types';
 import { checkStoreStatus, getStoreSettings } from '../lib/storeSettings';
@@ -195,6 +196,7 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
   );
   const [now, setNow] = useState(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState(isSoundNotificationEnabled());
+  const [showCompletedMap, setShowCompletedMap] = useState(false);
 
   // Track previous status to play audio notification on transition to 'ready'
   const previousStatusRef = useRef<StepKey>(order.status || 'pending');
@@ -765,6 +767,46 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
               {storeStatus.isOpen ? (lang === 'th' ? 'เปิดบริการ' : 'Open') : (lang === 'th' ? 'นอกเวลาทำการ' : 'Off-hours')}
             </span>
           </div>
+        </div>
+      )}
+
+      {/* REAL-TIME TRACKING MAP VIEW (Always visible for active orders, expandable for completed orders) */}
+      {!isFinished ? (
+        <OrderTrackingMap
+          order={order}
+          lang={lang}
+          prepProgressPercent={prepProgressPercent}
+          remainingMinutesCeil={remainingMinutesCeil}
+        />
+      ) : (
+        <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-800/70">
+          <button
+            type="button"
+            onClick={() => setShowCompletedMap((prev) => !prev)}
+            className="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-500 transition-colors cursor-pointer py-1"
+          >
+            <span className="flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-rose-500" />
+              <span>
+                {lang === 'th'
+                  ? 'ดูแผนที่ครัวและจุดรับสินค้า'
+                  : 'View Kitchen & Pickup Map'}
+              </span>
+            </span>
+            {showCompletedMap ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+          {showCompletedMap && (
+            <OrderTrackingMap
+              order={order}
+              lang={lang}
+              prepProgressPercent={100}
+              remainingMinutesCeil={0}
+            />
+          )}
         </div>
       )}
 
