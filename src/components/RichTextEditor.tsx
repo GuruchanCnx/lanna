@@ -10,12 +10,85 @@ interface RichTextEditorProps {
   label: string;
 }
 
+const ALLOWED_TAGS = new Set(['b', 'i', 'u', 'strong', 'em', 'br', 'p', 'ul', 'ol', 'li', 'span', 'img']);
+
+function isSafeImageSrc(src: string): boolean {
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/')) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed, 'https://localhost');
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function escapeAttr(val: string): string {
+  return val
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function sanitizePreviewHtml(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '')
-    .replace(/javascript:/gi, '');
+  if (typeof DOMParser === 'undefined') {
+    return html.replace(/[<>]/g, '');
+  }
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+
+  const cleanNode = (node: Node): Node | null => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return document.createTextNode(node.textContent || '');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return null;
+    }
+
+    const el = node as Element;
+    const tag = el.tagName.toLowerCase();
+
+    if (!ALLOWED_TAGS.has(tag)) {
+      const frag = document.createDocumentFragment();
+      el.childNodes.forEach((child) => {
+        const cleaned = cleanNode(child);
+        if (cleaned) frag.appendChild(cleaned);
+      });
+      return frag;
+    }
+
+    const cleanEl = document.createElement(tag);
+    if (tag === 'img') {
+      const src = el.getAttribute('src') || '';
+      if (!isSafeImageSrc(src)) return null;
+      cleanEl.setAttribute('src', src.trim());
+      cleanEl.setAttribute('alt', el.getAttribute('alt') || 'image');
+      cleanEl.setAttribute('referrerpolicy', 'no-referrer');
+      cleanEl.setAttribute('class', 'w-full max-w-[200px] h-auto rounded-xl my-2 inline-block shadow-sm');
+      return cleanEl;
+    }
+
+    const cls = el.getAttribute('class');
+    if (cls && /^[a-zA-Z0-9\s_:./[\]-]+$/.test(cls)) {
+      cleanEl.setAttribute('class', cls);
+    }
+
+    el.childNodes.forEach((child) => {
+      const cleaned = cleanNode(child);
+      if (cleaned) cleanEl.appendChild(cleaned);
+    });
+    return cleanEl;
+  };
+
+  const container = document.createElement('div');
+  doc.body.childNodes.forEach((child) => {
+    const cleaned = cleanNode(child);
+    if (cleaned) container.appendChild(cleaned);
+  });
+  return container.innerHTML;
 }
 
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({ lang, value, onChange, label }) => {
@@ -56,12 +129,15 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ lang, value, onC
   };
 
   const insertImageHtml = (url: string, alt: string = "embedded image") => {
+    if (!isSafeImageSrc(url)) return;
     const textarea = textareaRef.current;
     if (!textarea) return;
 
     const start = textarea.selectionStart;
     const text = textarea.value;
-    const imageTag = `<img src="${url}" alt="${alt}" class="w-full max-w-[200px] h-auto rounded-xl my-2 inline-block shadow-sm" />`;
+    const safeUrl = escapeAttr(url.trim());
+    const safeAlt = escapeAttr(alt);
+    const imageTag = `<img src="${safeUrl}" alt="${safeAlt}" class="w-full max-w-[200px] h-auto rounded-xl my-2 inline-block shadow-sm" />`;
 
     const newValue = text.substring(0, start) + imageTag + text.substring(start);
     onChange(newValue);

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { 
   Home as HomeIcon, Coffee, ShoppingBag, MapPin, ShieldCheck, 
   User, Sparkles, Phone, Accessibility, 
@@ -23,18 +23,26 @@ import { OrderSpendingChart } from './components/OrderSpendingChart';
 import { OrderFrequencyChart } from './components/OrderFrequencyChart';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { LoyaltyPointsCard } from './components/LoyaltyPointsCard';
-import { BestSellersPage } from './components/BestSellersPage';
-import { RecipesSection } from './components/RecipesSection';
 import { OrderStatusToast, OrderStatusToastNotification } from './components/OrderStatusToast';
 import { StoreSettingsModal } from './components/StoreSettingsModal';
 import { OrderFeedbackCard } from './components/OrderFeedbackCard';
-import { Admin } from './pages/Admin';
 import { ProductCard } from './components/ProductCard';
 import { CategoryDropdown } from './components/CategoryDropdown';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
 import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
 import { getAgenticRecommendation, getRecurringOrderSuggestion } from './lib/smartAgent';
+
+const BestSellersPage = lazy(() =>
+  import('./components/BestSellersPage').then((m) => ({ default: m.BestSellersPage }))
+);
+const RecipesSection = lazy(() =>
+  import('./components/RecipesSection').then((m) => ({ default: m.RecipesSection }))
+);
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+
+type AppTab = 'home' | 'menu' | 'recipes' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile';
+const VALID_HASH_TABS = new Set<AppTab>(['home', 'menu', 'recipes', 'bestsellers', 'bags', 'map', 'admin', 'profile']);
 
 function App() {
   // Localization & Theme states
@@ -57,6 +65,9 @@ function App() {
   const [csvSuccessAlert, setCsvSuccessAlert] = useState<boolean>(false);
   const [stockNotice, setStockNotice] = useState<string | null>(null);
   const [quickReorderJustAdded, setQuickReorderJustAdded] = useState<boolean>(false);
+  const [recentlyAddedIds, setRecentlyAddedIds] = useState<Record<string, boolean>>({});
+  const addFeedbackTimersRef = useRef<Record<string, number>>({});
+  const skipNextTopScrollRef = useRef<boolean>(false);
 
   // Auth & Database states
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -208,14 +219,72 @@ function App() {
     setTimeout(() => setStockNotice(null), 3500);
   };
 
-  const selectTab = (tab: 'home' | 'menu' | 'recipes' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile') => {
-    triggerHaptic('light');
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const anchorViewportToTop = useCallback(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, []);
+
+  // Anchor viewport to top across every page & profile sub-tab transition
+  useLayoutEffect(() => {
+    if (skipNextTopScrollRef.current) {
+      skipNextTopScrollRef.current = false;
+      return;
+    }
+    anchorViewportToTop();
+  }, [activeTab, profileTab, anchorViewportToTop]);
+
+  // Sync URL hash routes (#menu, #recipes, #bestsellers, #map, etc.) & clean up feedback timers
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace('#', '').toLowerCase() as AppTab;
+      if (hash && VALID_HASH_TABS.has(hash)) {
+        setActiveTab(hash === 'bags' ? 'bestsellers' : hash);
+        anchorViewportToTop();
+      }
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    const timersMap = addFeedbackTimersRef.current;
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      Object.values(timersMap).forEach((timerId) => window.clearTimeout(timerId));
+    };
+  }, [anchorViewportToTop]);
+
+  // Live data listener for mock Firestore stock & order updates
+  useEffect(() => {
+    const handleDataUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ collection?: string }>).detail;
+      if (!detail || detail.collection === 'products') {
+        fetchProducts();
+      }
+      if (!detail || detail.collection === 'orders') {
+        fetchUserOrders();
+      }
+    };
+    window.addEventListener('fs-data-updated', handleDataUpdated);
+    return () => window.removeEventListener('fs-data-updated', handleDataUpdated);
+  }, [fetchProducts, fetchUserOrders]);
+
+  const selectTab = useCallback(
+    (tab: AppTab) => {
+      triggerHaptic('light');
+      skipNextTopScrollRef.current = false;
+      setActiveTab(tab);
+      setIsMobileNavOpen(false);
+      anchorViewportToTop();
+      const targetHash = tab === 'home' ? '' : `#${tab}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, '', targetHash || window.location.pathname + window.location.search);
+      }
+    },
+    [anchorViewportToTop]
+  );
 
   const handleBrowseCatalogProduct = (product: Product) => {
     triggerHaptic('light');
+    skipNextTopScrollRef.current = true;
     setSearchQuery('');
     setMenuFilter(product.category);
     setActiveTab('menu');
@@ -340,9 +409,10 @@ function App() {
 
   const handleLogout = async () => {
     await db.logout();
+    previousStatusesRef.current = {};
     setCurrentUser(null);
     setUserOrders([]);
-    setActiveTab('home');
+    selectTab('home');
   };
 
   // Cart Operations (with Live Stock Enforcement + Haptic Feedback)
@@ -401,17 +471,19 @@ function App() {
       }
     });
 
-    // Provide visual sensory feedback
-    const btn = document.getElementById(`add-btn-${liveProduct.id}`);
-    if (btn) {
-      const originalText = btn.innerHTML;
-      btn.innerHTML = lang === 'th' ? '✓ ใส่ตะกร้าแล้ว!' : '✓ Added!';
-      btn.classList.add('bg-emerald-500', 'text-white');
-      setTimeout(() => {
-        btn.innerHTML = originalText;
-        btn.classList.remove('bg-emerald-500', 'text-white');
-      }, 1200);
+    // Provide declarative visual sensory feedback via React state
+    setRecentlyAddedIds((prev) => ({ ...prev, [liveProduct.id]: true }));
+    if (addFeedbackTimersRef.current[liveProduct.id]) {
+      window.clearTimeout(addFeedbackTimersRef.current[liveProduct.id]);
     }
+    addFeedbackTimersRef.current[liveProduct.id] = window.setTimeout(() => {
+      setRecentlyAddedIds((prev) => {
+        if (!prev[liveProduct.id]) return prev;
+        const next = { ...prev };
+        delete next[liveProduct.id];
+        return next;
+      });
+    }, 1200);
   };
 
   const handleUpdateCartQuantity = (productId: string, options: CartItem['options'], delta: number) => {
@@ -598,6 +670,7 @@ function App() {
         lang={lang}
         isFavorite={favorites.includes(p.id)}
         isHighlighted={highlightedProductId === p.id}
+        justAdded={Boolean(recentlyAddedIds[p.id])}
         onToggleFavorite={handleToggleFavorite}
         onAddToCart={handleAddToCart}
         bevOptions={selectedBevOptions[p.id]}
@@ -696,6 +769,7 @@ function App() {
 
   // Quick menu navigation helpers
   const handleOpenCategoryMenuFromThumb = () => {
+    skipNextTopScrollRef.current = true;
     setActiveTab('menu');
     setTimeout(() => {
       const el = document.getElementById('category-dropdown-container');
@@ -704,6 +778,7 @@ function App() {
   };
 
   const handleFocusSearchFromThumb = () => {
+    skipNextTopScrollRef.current = true;
     setActiveTab('menu');
     setTimeout(() => {
       const input = document.getElementById('menu-search-input') as HTMLInputElement;
@@ -746,8 +821,7 @@ function App() {
           <button
             type="button"
             onClick={() => {
-              setActiveTab('home');
-              setIsMobileNavOpen(false);
+              selectTab('home');
             }}
             className="flex items-center gap-2.5 cursor-pointer active:scale-95 transition-transform group min-h-[44px] min-w-0 pr-1 text-left"
           >
@@ -1023,8 +1097,7 @@ function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          setActiveTab('profile');
-                          setIsMobileNavOpen(false);
+                          selectTab('profile');
                         }}
                         className="min-h-[42px] px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                       >
@@ -1035,8 +1108,7 @@ function App() {
                         <button
                           type="button"
                           onClick={() => {
-                            setActiveTab('admin');
-                            setIsMobileNavOpen(false);
+                            selectTab('admin');
                           }}
                           className="min-h-[42px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                         >
@@ -1847,29 +1919,46 @@ function App() {
 
         {/* TAB 2B: CREATIVE HOME BREAKFAST RECIPES */}
         {activeTab === 'recipes' && (
-          <RecipesSection
-            lang={lang}
-            isSimple={isSimple}
-            products={products}
-            cart={cart}
-            onAddToCart={handleAddToCart}
-            onBrowseCatalogProduct={handleBrowseCatalogProduct}
-          />
+          <Suspense
+            fallback={
+              <div className="liquid-glass-card rounded-3xl p-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
+                {lang === 'th' ? 'กำลังโหลดสูตรอาหารเช้า...' : 'Loading recipes...'}
+              </div>
+            }
+          >
+            <RecipesSection
+              lang={lang}
+              isSimple={isSimple}
+              products={products}
+              cart={cart}
+              onAddToCart={handleAddToCart}
+              onBrowseCatalogProduct={handleBrowseCatalogProduct}
+            />
+          </Suspense>
         )}
 
         {/* TAB 3: BEST SELLERS PRODUCT PAGE (Replacing Lanna Bags) */}
         {(activeTab === 'bestsellers' || activeTab === 'bags') && (
-          <BestSellersPage
-            products={products}
-            cart={cart}
-            lang={lang}
-            isSimple={isSimple}
-            favorites={favorites}
-            onToggleFavorite={handleToggleFavorite}
-            onAddToCart={handleAddToCart}
-            selectedBevOptions={selectedBevOptions}
-            onSelectOption={handleOptionChange}
-          />
+          <Suspense
+            fallback={
+              <div className="liquid-glass-card rounded-3xl p-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
+                {lang === 'th' ? 'กำลังโหลดเมนูขายดี...' : 'Loading best sellers...'}
+              </div>
+            }
+          >
+            <BestSellersPage
+              products={products}
+              cart={cart}
+              lang={lang}
+              isSimple={isSimple}
+              favorites={favorites}
+              onToggleFavorite={handleToggleFavorite}
+              onAddToCart={handleAddToCart}
+              recentlyAddedIds={recentlyAddedIds}
+              selectedBevOptions={selectedBevOptions}
+              onSelectOption={handleOptionChange}
+            />
+          </Suspense>
         )}
 
         {/* TAB 4: SHOP MAP */}
@@ -1903,12 +1992,20 @@ function App() {
 
         {/* TAB 5: ADMIN PANEL */}
         {activeTab === 'admin' && (
-          <Admin 
-            lang={lang} 
-            currentUser={currentUser} 
-            onLoginRequest={() => setIsAuthModalOpen(true)}
-            onRefreshProducts={fetchProducts}
-          />
+          <Suspense
+            fallback={
+              <div className="liquid-glass-card rounded-3xl p-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
+                {lang === 'th' ? 'กำลังโหลดแผงควบคุมผู้ดูแลระบบ...' : 'Loading Admin dashboard...'}
+              </div>
+            }
+          >
+            <Admin 
+              lang={lang} 
+              currentUser={currentUser} 
+              onLoginRequest={() => setIsAuthModalOpen(true)}
+              onRefreshProducts={fetchProducts}
+            />
+          </Suspense>
         )}
 
         {/* TAB 6: PROFILE & AUTH */}
@@ -2543,7 +2640,8 @@ function App() {
         onClose={() => setIsOrderSuccessModalOpen(false)}
         onTrackOrder={() => {
           setIsOrderSuccessModalOpen(false);
-          setActiveTab('profile');
+          setProfileTab('orders');
+          selectTab('profile');
         }}
         lang={lang}
       />
@@ -2554,7 +2652,8 @@ function App() {
         onClose={() => setOrderToast(null)}
         onViewOrder={() => {
           setOrderToast(null);
-          setActiveTab('profile');
+          setProfileTab('orders');
+          selectTab('profile');
         }}
         lang={lang}
       />

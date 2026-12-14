@@ -14,6 +14,7 @@ interface BestSellersPageProps {
   favorites: string[];
   onToggleFavorite: (productId: string, e?: React.MouseEvent) => void;
   onAddToCart: (product: Product) => void;
+  recentlyAddedIds?: Record<string, boolean>;
   selectedBevOptions: Record<string, { temperature: 'hot' | 'cold', toppings: 'none' | 'with' }>;
   onSelectOption: (productId: string, optionKey: 'temperature' | 'toppings', val: 'hot' | 'cold' | 'none' | 'with') => void;
 }
@@ -26,6 +27,7 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
   favorites,
   onToggleFavorite,
   onAddToCart,
+  recentlyAddedIds = {},
   selectedBevOptions,
   onSelectOption,
 }) => {
@@ -297,6 +299,8 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                     className={`w-full py-2.5 font-extrabold rounded-2xl text-xs transition-all flex items-center justify-center gap-1.5 ${
                       isOutOfStock || isMaxedInCart
                         ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                        : recentlyAddedIds[p.id]
+                        ? 'bg-emerald-500 text-white active:scale-95 shadow-lg shadow-emerald-500/20 cursor-pointer'
                         : 'bg-rose-500 hover:bg-rose-600 text-white active:scale-95 shadow-lg shadow-rose-500/10 cursor-pointer'
                     }`}
                   >
@@ -306,6 +310,8 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                         ? lang === 'th' ? 'สินค้าหมด' : 'Out of Stock'
                         : isMaxedInCart
                         ? lang === 'th' ? 'ครบจำนวนในคลังแล้ว' : 'Max Stock in Cart'
+                        : recentlyAddedIds[p.id]
+                        ? lang === 'th' ? '✓ ใส่ตะกร้าแล้ว!' : '✓ Added!'
                         : lang === 'th' ? 'ใส่ตะกร้า' : 'Add to Cart'}
                     </span>
                   </button>

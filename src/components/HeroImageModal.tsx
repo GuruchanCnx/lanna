@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { X, Upload, Sparkles, Check, RefreshCw, Image as ImageIcon, RotateCcw } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, Upload, Check, RefreshCw, Image as ImageIcon, RotateCcw } from 'lucide-react';
 import { Language, translations } from '../lib/translations';
 import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
 import recipeBenedictImg from '../assets/images/recipe_patongko_benedict_1796327970016.jpg';
@@ -45,6 +45,18 @@ const PRESET_HERO_IMAGES = [
   },
 ];
 
+function isSafeHeroUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/')) return true;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export const HeroImageModal: React.FC<HeroImageModalProps> = ({
   isOpen,
   onClose,
@@ -55,8 +67,20 @@ export const HeroImageModal: React.FC<HeroImageModalProps> = ({
   const t = translations[lang];
   const [selectedUrl, setSelectedUrl] = useState<string>(currentImage);
   const [customUrl, setCustomUrl] = useState<string>('');
+  const [urlError, setUrlError] = useState<string>('');
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedUrl(currentImage);
+    setUrlError('');
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, currentImage, onClose]);
 
   if (!isOpen) return null;
 
@@ -115,10 +139,15 @@ export const HeroImageModal: React.FC<HeroImageModalProps> = ({
   };
 
   const handleApplyCustomUrl = () => {
-    if (customUrl.trim()) {
-      setSelectedUrl(customUrl.trim());
-      setCustomUrl('');
+    const trimmed = customUrl.trim();
+    if (!trimmed) return;
+    if (!isSafeHeroUrl(trimmed)) {
+      setUrlError(lang === 'th' ? 'กรุณาใส่ลิงก์ที่ขึ้นต้นด้วย https:// หรือ http://' : 'Please enter a valid https:// or http:// image URL.');
+      return;
     }
+    setUrlError('');
+    setSelectedUrl(trimmed);
+    setCustomUrl('');
   };
 
   const handleResetToDefault = () => {
@@ -152,8 +181,10 @@ export const HeroImageModal: React.FC<HeroImageModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Close"
+            className="p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -270,9 +301,12 @@ export const HeroImageModal: React.FC<HeroImageModalProps> = ({
             </label>
             <div className="flex gap-2">
               <input 
-                type="text" 
+                type="url" 
                 value={customUrl}
-                onChange={(e) => setCustomUrl(e.target.value)}
+                onChange={(e) => {
+                  setCustomUrl(e.target.value);
+                  if (urlError) setUrlError('');
+                }}
                 placeholder="https://example.com/banner.jpg"
                 className="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
               />
@@ -285,6 +319,9 @@ export const HeroImageModal: React.FC<HeroImageModalProps> = ({
                 {lang === 'th' ? 'ใช้รูปนี้' : 'Apply'}
               </button>
             </div>
+            {urlError && (
+              <p className="text-[11px] font-bold text-rose-500">{urlError}</p>
+            )}
           </div>
         </div>
 

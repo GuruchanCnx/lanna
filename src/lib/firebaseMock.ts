@@ -943,6 +943,12 @@ class FirebaseFirestoreSimulator {
     }
   }
 
+  private notifyCollection(collection: 'products' | 'orders') {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('fs-data-updated', { detail: { collection } }));
+    }
+  }
+
   // FIRESTORE-LIKE API
   public collection(name: string) {
     const self = this;
@@ -964,9 +970,11 @@ class FirebaseFirestoreSimulator {
         if (name === 'products') {
           self.products.push(newItem);
           self.saveProducts();
+          self.notifyCollection('products');
         } else if (name === 'orders') {
           self.orders.unshift(newItem);
           self.saveOrders();
+          self.notifyCollection('orders');
         }
         return newItem;
       },
@@ -986,6 +994,7 @@ class FirebaseFirestoreSimulator {
                 self.products.push({ id: docId, ...data } as Product);
               }
               self.saveProducts();
+              self.notifyCollection('products');
             } else if (name === 'orders') {
               const idx = self.orders.findIndex(o => o.id === docId);
               if (idx !== -1) {
@@ -994,6 +1003,7 @@ class FirebaseFirestoreSimulator {
                 self.orders.push({ id: docId, ...data } as Order);
               }
               self.saveOrders();
+              self.notifyCollection('orders');
             }
             return { success: true };
           },
@@ -1005,9 +1015,11 @@ class FirebaseFirestoreSimulator {
             if (name === 'products') {
               self.products = self.products.filter(p => p.id !== docId);
               self.saveProducts();
+              self.notifyCollection('products');
             } else if (name === 'orders') {
               self.orders = self.orders.filter(o => o.id !== docId);
               self.saveOrders();
+              self.notifyCollection('orders');
             }
             return { success: true };
           }
@@ -1067,6 +1079,7 @@ class FirebaseFirestoreSimulator {
       return { ...p, stock: Math.max(0, p.stock - dec) };
     });
     this.saveProducts();
+    this.notifyCollection('products');
 
     this.logFirestoreOp(
       `runTransaction(stockDeduction, ${deductions.size} SKUs)`,
@@ -1092,6 +1105,7 @@ class FirebaseFirestoreSimulator {
 
     this.products[idx] = { ...this.products[idx], stock: nextStock };
     this.saveProducts();
+    this.notifyCollection('products');
 
     this.logFirestoreOp(
       `updateDoc(doc(db, "products", "${productId}"), { stock: ${nextStock} })`,
@@ -1116,6 +1130,7 @@ class FirebaseFirestoreSimulator {
 
     if (updatedCount > 0) {
       this.saveProducts();
+      this.notifyCollection('products');
       this.logFirestoreOp(
         `writeBatch(restockLowStock: ${updatedCount} items -> ${targetStock})`,
         `await batch.commit(); // Restocked ${updatedCount} products to ${targetStock} units`
@@ -1139,6 +1154,7 @@ class FirebaseFirestoreSimulator {
       return inc ? { ...p, stock: p.stock + inc } : p;
     });
     this.saveProducts();
+    this.notifyCollection('products');
 
     this.logFirestoreOp(
       `restoreStock(order "${orderId}")`,
@@ -1529,8 +1545,13 @@ class FirebaseFirestoreSimulator {
     this.logFirestoreOp(`Auth: Logout`, `await signOut(auth);`);
   }
 
-  public async signUpWithEmail(email: string, pass: string): Promise<UserProfile> {
+  public async signUpWithEmail(email: string, pass: string, displayName?: string): Promise<UserProfile> {
     const user = await this.loginWithEmail(email, pass);
+    if (displayName && displayName.trim() && !user.isAdmin) {
+      user.displayName = displayName.trim();
+      this.currentUser = user;
+      this.saveUser();
+    }
     this.logFirestoreOp(`Auth: Sign Up (${email})`, `await createUserWithEmailAndPassword(auth, "${email}", "******");`);
     return user;
   }

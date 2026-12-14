@@ -117,6 +117,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({ lang }) => {
         {/* Action Buttons */}
         <div className="grid grid-cols-2 gap-3 pt-1">
           <button
+            type="button"
             onClick={handleCopyAddress}
             className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all text-sm font-medium active:scale-95 cursor-pointer"
           >

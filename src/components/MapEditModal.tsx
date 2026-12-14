@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  X, MapPin, Navigation, Save, RotateCcw, Check, Sparkles, Building2, Phone, Clock
+  X, MapPin, Save, RotateCcw, Check, Sparkles, Building2, Phone, Clock
 } from 'lucide-react';
 import { Language } from '../lib/translations';
 import { 
@@ -20,9 +20,19 @@ export const MapEditModal: React.FC<MapEditModalProps> = ({
   lang,
   onSaved
 }) => {
-  const currentSettings = getStoreSettings();
-  const [formData, setFormData] = useState<ShopLocationSettings>({ ...currentSettings.location });
+  const [formData, setFormData] = useState<ShopLocationSettings>(() => ({ ...getStoreSettings().location }));
   const [successSaved, setSuccessSaved] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormData({ ...getStoreSettings().location });
+    setSuccessSaved(false);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -90,7 +100,9 @@ export const MapEditModal: React.FC<MapEditModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
             className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />

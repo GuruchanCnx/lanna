@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Mail, Lock, Shield, User, ArrowRight } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { db } from '../lib/firebaseMock';
@@ -20,6 +20,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, lang, onA
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setError('');
+    setMessage('');
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const t = translations[lang];
@@ -38,7 +49,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, lang, onA
         onClose();
       } else if (mode === 'signup') {
         if (!email || !password) throw new Error('Please fill in all fields');
-        const user = await db.signUpWithEmail(email, password);
+        const user = await db.signUpWithEmail(email, password, name.trim());
         onAuthSuccess(user);
         onClose();
       } else {
@@ -95,8 +106,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, lang, onA
         
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all active:scale-90"
+          aria-label="Close"
+          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -280,8 +293,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, lang, onA
 
         {/* Quick Admin Access */}
         <button
+          type="button"
           onClick={handleQuickAdmin}
-          className="w-full py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mb-4 active:scale-95 cursor-pointer shadow-sm"
+          disabled={loading}
+          className="w-full py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 mb-4 active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
         >
           <Shield className="w-4 h-4" />
           <span>{t.adminDemoAccess}</span>
@@ -291,15 +306,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, lang, onA
         <div className="text-center mt-4">
           {mode === 'login' ? (
             <button
-              onClick={() => setMode('signup')}
-              className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 font-semibold"
+              type="button"
+              onClick={() => {
+                setError('');
+                setMessage('');
+                setMode('signup');
+              }}
+              className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 font-semibold cursor-pointer"
             >
               {t.dontHaveAccount}
             </button>
           ) : (
             <button
-              onClick={() => setMode('login')}
-              className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 font-semibold"
+              type="button"
+              onClick={() => {
+                setError('');
+                setMessage('');
+                setMode('login');
+              }}
+              className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 font-semibold cursor-pointer"
             >
               {t.alreadyHaveAccount}
             </button>

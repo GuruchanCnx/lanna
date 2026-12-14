@@ -74,13 +74,48 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     setMigrated(db.isDatabaseMigrated());
     setMigrationLogs(db.getMigrationLogs());
     setFirestoreLogs(db.getFirestoreLogs());
+
+    const handleDataUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ collection?: string }>).detail;
+      if (!detail || detail.collection === 'products') {
+        fetchProducts();
+      }
+      if (!detail || detail.collection === 'orders') {
+        fetchOrders();
+      }
+      setFirestoreLogs(db.getFirestoreLogs());
+    };
+    window.addEventListener('fs-data-updated', handleDataUpdated);
     
     // Set up polling for firestore logs and live stock/orders sync
     const interval = setInterval(() => {
       setFirestoreLogs(db.getFirestoreLogs());
-    }, 1000);
-    return () => clearInterval(interval);
+    }, 1500);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('fs-data-updated', handleDataUpdated);
+    };
   }, [fetchProducts, fetchOrders]);
+
+  // Close delete confirmation modal on Escape key
+  useEffect(() => {
+    if (!deletingId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDeletingId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deletingId]);
+
+  const selectAdminTab = (tab: 'inventory' | 'insight' | 'orders' | 'migration') => {
+    triggerHaptic('light');
+    setActiveTab(tab);
+    if (tab === 'orders') {
+      fetchOrders();
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+  };
 
   const handleEditClick = (product: Product) => {
     setEditingId(product.id);
@@ -316,8 +351,9 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             : "Please sign in using the Admin Demo Quick Access to view and manage inventory or databases."}
         </p>
         <button
+          type="button"
           onClick={onLoginRequest}
-          className="mt-6 px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-2xl shadow-lg shadow-rose-500/10 transition-all active:scale-95 text-sm"
+          className="mt-6 px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-2xl shadow-lg shadow-rose-500/10 transition-all active:scale-95 text-sm cursor-pointer"
         >
           {lang === 'th' ? "เข้าสู่ระบบด่วน" : "Go to Login"}
         </button>
@@ -370,10 +406,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
           <div className="flex flex-wrap bg-slate-100/80 dark:bg-slate-950/80 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 gap-1 min-w-0 max-w-full">
             <button
               type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setActiveTab('inventory');
-              }}
+              onClick={() => selectAdminTab('inventory')}
               className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 activeTab === 'inventory'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
@@ -385,10 +418,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </button>
             <button
               type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setActiveTab('insight');
-              }}
+              onClick={() => selectAdminTab('insight')}
               className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 activeTab === 'insight'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
@@ -400,11 +430,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </button>
             <button
               type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setActiveTab('orders');
-                fetchOrders();
-              }}
+              onClick={() => selectAdminTab('orders')}
               className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 activeTab === 'orders'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
@@ -419,10 +445,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </button>
             <button
               type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setActiveTab('migration');
-              }}
+              onClick={() => selectAdminTab('migration')}
               className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 activeTab === 'migration'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
@@ -1135,9 +1158,10 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
               </div>
 
               <button
+                type="button"
                 onClick={handleStartMigration}
                 disabled={migrating}
-                className="flex items-center justify-center gap-2 px-6 py-3 bg-rose-500 hover:bg-rose-600 disabled:bg-rose-400 text-white rounded-2xl font-bold text-xs shadow-lg shadow-rose-500/10 hover:shadow-rose-500/20 transition-all active:scale-95 disabled:scale-100"
+                className="flex items-center justify-center gap-2 px-6 py-3 bg-rose-500 hover:bg-rose-600 disabled:bg-rose-400 text-white rounded-2xl font-bold text-xs shadow-lg shadow-rose-500/10 hover:shadow-rose-500/20 transition-all active:scale-95 disabled:scale-100 cursor-pointer"
               >
                 {migrating ? (
                   <>
@@ -1200,8 +1224,9 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
                   <span className="font-mono text-xs font-bold text-slate-300">Live Firestore API Logs & Playground</span>
                 </div>
                 <button
+                  type="button"
                   onClick={handleClearLogs}
-                  className="p-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-slate-400 hover:text-white transition-all"
+                  className="p-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-slate-400 hover:text-white transition-all cursor-pointer"
                   title="Clear Logs"
                 >
                   <Trash className="w-3.5 h-3.5" />
@@ -1251,14 +1276,16 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </div>
             <div className="grid grid-cols-2 gap-3 pt-2">
               <button
+                type="button"
                 onClick={handleConfirmDelete}
-                className="py-2.5 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95"
+                className="py-2.5 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 {lang === 'th' ? "ลบสินค้า" : "Delete"}
               </button>
               <button
+                type="button"
                 onClick={() => setDeletingId(null)}
-                className="py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all active:scale-95"
+                className="py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all active:scale-95 cursor-pointer"
               >
                 {lang === 'th' ? "ยกเลิก" : "Cancel"}
               </button>

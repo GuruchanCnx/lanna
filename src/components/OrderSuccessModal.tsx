@@ -1,5 +1,5 @@
-import React from 'react';
-import { CheckCircle2, Clock, ArrowRight, X, Sparkles, ShoppingBag, MessageSquare } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { CheckCircle2, Clock, ArrowRight, X, Sparkles, MessageSquare } from 'lucide-react';
 import { Order } from '../lib/types';
 import { Language } from '../lib/translations';
 
@@ -18,6 +18,15 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
   onTrackOrder,
   lang,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !order) return null;
 
   return (

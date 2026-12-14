@@ -591,64 +591,137 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
             </span>
           </div>
 
-          {/* Digital Timer Clock Display */}
-          <div
-            className={`p-3 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-              currentStatus === 'preparing'
-                ? 'border-amber-200/50 dark:border-amber-800/50'
-                : 'border-rose-200/50 dark:border-rose-800/50'
-            }`}
-          >
-            <div className="flex items-center gap-3">
+          {/* Visual Countdown Timer Display (SVG Ring + Dynamic Remaining Clock) */}
+          {(() => {
+            const radius = 36;
+            const circumference = 2 * Math.PI * radius;
+            const remainingRatio = Math.max(0, Math.min(1, remainingSeconds / estimatedAverageSeconds));
+            const dashOffset = circumference * (1 - remainingRatio);
+            const overdueSeconds = Math.max(0, elapsedSeconds - estimatedAverageSeconds);
+            const overdueMins = Math.floor(overdueSeconds / 60);
+            const isOverdue = remainingSeconds <= 0;
+
+            return (
               <div
-                className={`font-mono text-3xl sm:text-4xl font-black tracking-wider flex items-center px-3 py-1 rounded-xl border ${
+                className={`p-3.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   currentStatus === 'preparing'
-                    ? 'text-amber-600 dark:text-amber-400 bg-amber-50/90 dark:bg-amber-950/60 border-amber-300/40'
-                    : 'text-rose-600 dark:text-rose-400 bg-rose-50/90 dark:bg-rose-950/60 border-rose-300/40'
+                    ? 'border-amber-200/60 dark:border-amber-800/50'
+                    : 'border-rose-200/60 dark:border-rose-800/50'
                 }`}
               >
-                <span>{remainingMinutes.toString().padStart(2, '0')}</span>
-                <span className={`mx-0.5 ${currentStatus === 'preparing' ? 'text-amber-500' : 'text-rose-500'}`}>:</span>
-                <span>{remainingSecs.toString().padStart(2, '0')}</span>
-              </div>
-              <div className="space-y-0.5">
-                <span
-                  className={`text-[10px] font-black uppercase tracking-wider block ${
-                    currentStatus === 'preparing'
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {/* Radial Visual Countdown Ring */}
+                  <div
+                    className="relative w-20 h-20 flex-shrink-0 flex items-center justify-center"
+                    role="timer"
+                    aria-live="off"
+                    aria-label={
+                      lang === 'th'
+                        ? `เวลานับถอยหลังคงเหลือ ${remainingMinutes} นาที ${remainingSecs} วินาที`
+                        : `Estimated countdown ${remainingMinutes} minutes ${remainingSecs} seconds remaining`
+                    }
+                  >
+                    <svg className="w-full h-full -rotate-90" viewBox="0 0 88 88">
+                      <circle
+                        cx="44"
+                        cy="44"
+                        r={radius}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="6"
+                        className="text-slate-200/80 dark:text-slate-800"
+                      />
+                      <circle
+                        cx="44"
+                        cy="44"
+                        r={radius}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={circumference}
+                        strokeDashoffset={isOverdue ? circumference * 0.05 : dashOffset}
+                        className={`transition-all duration-1000 ease-linear ${
+                          isOverdue
+                            ? 'text-emerald-500'
+                            : currentStatus === 'preparing'
+                            ? 'text-amber-500'
+                            : 'text-rose-500'
+                        }`}
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span
+                        className={`font-mono text-base font-black leading-none tabular-nums ${
+                          isOverdue
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : currentStatus === 'preparing'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {remainingMinutes.toString().padStart(2, '0')}:{remainingSecs.toString().padStart(2, '0')}
+                      </span>
+                      <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 uppercase tracking-wider tabular-nums">
+                        {isOverdue ? (lang === 'th' ? 'พร้อมเสิร์ฟ' : 'Ready soon') : `/${estimatedAverageMinutes}m`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Countdown Details */}
+                  <div className="space-y-1 min-w-0">
+                    <span
+                      className={`text-[10px] font-black uppercase tracking-wider block ${
+                        isOverdue
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : currentStatus === 'preparing'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {remainingSeconds > 0
+                        ? currentStatus === 'preparing'
+                          ? lang === 'th' ? 'เวลารอโดยประมาณ (Estimated Prep)' : 'Estimated Preparation Left'
+                          : lang === 'th' ? 'เวลานับถอยหลังก่อนพร้อมรับ (Est. Wait)' : 'Estimated Time to Ready'
+                        : lang === 'th' ? 'ครบกำหนดเวลาเตรียมแล้ว · ใกล้พร้อมรับ!' : 'Prep Window Complete · Finishing Up!'}
+                    </span>
+                    <p className="text-xs text-slate-700 dark:text-slate-200 font-bold tabular-nums leading-snug">
+                      {remainingSeconds > 0
+                        ? lang === 'th'
+                          ? `เหลืออีก ~${remainingMinutesCeil} นาที (${remainingMinutes} นาที ${remainingSecs} วิ)`
+                          : `${remainingMinutesCeil} min remaining (${remainingMinutes}m ${remainingSecs}s)`
+                        : overdueMins > 0
+                        ? lang === 'th'
+                          ? `เลยเวลาประมาณการมา ${overdueMins} นาที — กำลังจัดแพ็คให้คุณอย่างเร่งด่วน`
+                          : `${overdueMins}m past estimate — prioritizing final packaging now`
+                        : currentStatus === 'preparing'
+                        ? lang === 'th' ? 'กำลังจัดแพ็คใส่ภาชนะ พร้อมเสิร์ฟในไม่กี่วินาที...' : 'Packaging fresh order, ready in moments...'
+                        : lang === 'th' ? 'กำลังส่งต่อเข้าครัวปรุงสด...' : 'Routing directly into kitchen queue...'}
+                    </p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {lang === 'th'
+                        ? `สั่งเวลา ${formattedDate} น. · เป้าหมายพร้อมรับ ${formattedEstimatedReadyTime} น.`
+                        : `Placed ${formattedDate} · Est. ready ${formattedEstimatedReadyTime}`}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Percentage completed */}
+                <div
+                  className={`self-end sm:self-auto flex items-center gap-1.5 font-bold text-xs tabular-nums flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 ${
+                    isOverdue
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : currentStatus === 'preparing'
                       ? 'text-amber-600 dark:text-amber-400'
                       : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >
-                  {remainingSeconds > 0
-                    ? currentStatus === 'preparing'
-                      ? lang === 'th' ? 'เวลารอโดยประมาณ (Estimated Wait)' : 'Estimated Wait Time'
-                      : lang === 'th' ? 'เวลานับถอยหลังก่อนพร้อมรับ (Est. Ready)' : 'Estimated Time to Ready'
-                    : lang === 'th' ? 'ใกล้พร้อมรับแล้ว!' : 'Almost Ready!'}
-                </span>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold tabular-nums">
-                  {remainingSeconds > 0
-                    ? lang === 'th'
-                      ? `เหลืออีก ~${remainingMinutesCeil} นาที (${remainingMinutes} นาที ${remainingSecs} วิ) ก่อนพร้อมรับ`
-                      : `${remainingMinutesCeil} min left until Ready (${remainingMinutes}m ${remainingSecs}s)`
-                    : currentStatus === 'preparing'
-                    ? lang === 'th' ? 'กำลังจัดแพ็คใส่ภาชนะ พร้อมเสิร์ฟในไม่กี่วินาที...' : 'Packaging order, ready for pickup in moments...'
-                    : lang === 'th' ? 'กำลังส่งต่อเข้าครัวปรุงสด...' : 'Routing directly to kitchen queue...'}
-                </p>
+                  <Hourglass className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
+                  <span>{prepProgressPercent}%</span>
+                </div>
               </div>
-            </div>
-
-            {/* Percentage completed */}
-            <div
-              className={`self-end sm:self-auto flex items-center gap-1.5 font-bold text-xs tabular-nums ${
-                currentStatus === 'preparing'
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-rose-600 dark:text-rose-400'
-              }`}
-            >
-              <Hourglass className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
-              <span>{prepProgressPercent}%</span>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Smooth Animated Visual Progress Bar */}
           <div className="space-y-1.5">

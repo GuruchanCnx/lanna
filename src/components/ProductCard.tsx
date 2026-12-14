@@ -10,6 +10,7 @@ export interface ProductCardProps {
   lang: Language;
   isFavorite: boolean;
   isHighlighted?: boolean;
+  justAdded?: boolean;
   onToggleFavorite: (productId: string, e: React.MouseEvent) => void;
   onAddToCart: (product: Product) => void;
   inCartQty?: number;
@@ -26,6 +27,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   lang,
   isFavorite,
   isHighlighted = false,
+  justAdded = false,
   onToggleFavorite,
   onAddToCart,
   inCartQty = 0,
@@ -244,6 +246,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           className={`min-h-[42px] px-4 py-2 rounded-xl font-black text-xs transition-all flex items-center gap-1.5 whitespace-nowrap ${
             isOutOfStock || isMaxedInCart
               ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+              : justAdded
+              ? 'bg-emerald-500 text-white active:scale-95 shadow-md shadow-emerald-500/25 cursor-pointer'
               : 'bg-rose-500 hover:bg-rose-600 text-white active:scale-95 shadow-md shadow-rose-500/20 cursor-pointer'
           } ${isSimple ? 'text-sm min-h-[48px] py-3 px-5 rounded-2xl' : ''}`}
         >
@@ -253,6 +257,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ? lang === 'th' ? 'หมด' : 'Sold Out'
               : isMaxedInCart
               ? lang === 'th' ? 'ครบจำนวน' : 'Max in Cart'
+              : justAdded
+              ? lang === 'th' ? '✓ ใส่ตะกร้าแล้ว!' : '✓ Added!'
               : t.addToCart}
           </span>
         </button>

@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, QrCode, Share2, Save, RotateCcw, Check, Sparkles, Phone, 
-  Facebook, Instagram, MessageCircle, ExternalLink, ShieldCheck, Upload,
+  Facebook, Instagram, MessageCircle, ShieldCheck,
   Volume2, VolumeX, Bell
 } from 'lucide-react';
 import { Language } from '../lib/translations';
 import { 
-  StoreSettings, getStoreSettings, saveStoreSettings, resetStoreSettings 
+  StoreSettings, getStoreSettings, saveStoreSettings, resetStoreSettings, DEFAULT_STORE_SETTINGS
 } from '../lib/storeSettings';
 import { 
   isSoundNotificationEnabled, setSoundNotificationEnabled, playOrderReadyChime 
@@ -16,6 +16,17 @@ interface StoreSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang: Language;
+}
+
+function sanitizeHttpUrl(url: string, fallback: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? trimmed : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
@@ -29,11 +40,34 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   const [soundPlayed, setSoundPlayed] = useState(false);
   const [successSaved, setSuccessSaved] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setSettings(getStoreSettings());
+    setSoundEnabled(isSoundNotificationEnabled());
+    setSuccessSaved(false);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    saveStoreSettings(settings);
+    const cleaned: StoreSettings = {
+      ...settings,
+      social: {
+        ...settings.social,
+        facebookUrl: sanitizeHttpUrl(settings.social.facebookUrl, DEFAULT_STORE_SETTINGS.social.facebookUrl),
+        instagramUrl: sanitizeHttpUrl(settings.social.instagramUrl, DEFAULT_STORE_SETTINGS.social.instagramUrl),
+        lineUrl: sanitizeHttpUrl(settings.social.lineUrl, DEFAULT_STORE_SETTINGS.social.lineUrl),
+        tiktokUrl: sanitizeHttpUrl(settings.social.tiktokUrl, DEFAULT_STORE_SETTINGS.social.tiktokUrl),
+      },
+    };
+    setSettings(cleaned);
+    saveStoreSettings(cleaned);
     setSuccessSaved(true);
     setTimeout(() => {
       setSuccessSaved(false);
@@ -78,7 +112,9 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
             className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />

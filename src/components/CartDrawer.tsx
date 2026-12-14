@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   X, ShoppingBag, Plus, Minus, Check, ArrowRight, ShieldCheck, 
   Clock, ArrowUpRight, Upload, Sparkles, Coffee, AlertCircle, RefreshCw, CheckCircle,
@@ -52,6 +52,42 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [countdown, setCountdown] = useState(180); // 3 minutes for PromptPay
   const [trackingStatus, setTrackingStatus] = useState<'pending' | 'preparing' | 'ready' | 'completed'>('pending');
   const [stockError, setStockError] = useState<string | null>(null);
+  const timeoutsRef = useRef<number[]>([]);
+
+  const clearScheduledTimeouts = () => {
+    timeoutsRef.current.forEach((id) => window.clearTimeout(id));
+    timeoutsRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearScheduledTimeouts();
+    };
+  }, []);
+
+  // Reset cart view cleanly when reopened after a finished order
+  useEffect(() => {
+    if (isOpen && step === 'tracking' && cart.length > 0) {
+      setStep('cart');
+      setActiveOrder(null);
+    }
+  }, [isOpen, step, cart.length]);
+
+  // Close drawer on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (step === 'tracking') {
+          setStep('cart');
+          setActiveOrder(null);
+        }
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, step, onClose]);
 
   const smartPairings = useMemo(
     () => (products.length > 0 ? getSmartCartPairings(cart, products) : []),
@@ -79,13 +115,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   // PromptPay countdown timer
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setInterval> | undefined;
     if (isOpen && step === 'checkout' && paymentMethod === 'promptpay' && countdown > 0) {
       timer = setInterval(() => {
-        setCountdown((prev) => prev - 1);
+        setCountdown((prev) => Math.max(0, prev - 1));
       }, 1000);
     }
-    return () => clearInterval(timer);
+    return () => {
+      if (timer) clearInterval(timer);
+    };
   }, [isOpen, step, paymentMethod, countdown]);
 
   const handlePlaceOrder = async () => {
@@ -154,9 +192,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
       const newOrder = await db.collection('orders').add(orderData) as Order;
       triggerHaptic('success');
+      onClearCart();
+      setBringVessel(false);
+      setSpecialInstructions('');
+      setFormReceipt('');
+      setCountdown(180);
       setActiveOrder(newOrder);
       setTrackingStatus('pending');
-      setStep('tracking');
+      setStep('cart');
       onOrderSuccess?.(newOrder);
       
       // Simulate Order Status Updates
@@ -168,41 +211,61 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   const simulateOrderStatusFlow = (orderId: string) => {
+    clearScheduledTimeouts();
     // Stage 1: Preparing (after 6 seconds)
-    setTimeout(async () => {
+    const t1 = window.setTimeout(async () => {
       setTrackingStatus('preparing');
       await db.collection('orders').doc(orderId).set({ status: 'preparing' });
     }, 6000);
 
     // Stage 2: Ready (after 15 seconds)
-    setTimeout(async () => {
+    const t2 = window.setTimeout(async () => {
       setTrackingStatus('ready');
       await db.collection('orders').doc(orderId).set({ status: 'ready' });
     }, 15000);
 
     // Stage 3: Completed (after 25 seconds)
-    setTimeout(async () => {
+    const t3 = window.setTimeout(async () => {
       setTrackingStatus('completed');
       await db.collection('orders').doc(orderId).set({ status: 'completed' });
     }, 25000);
+
+    timeoutsRef.current.push(t1, t2, t3);
   };
 
   const handleReceiptUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+      triggerHaptic('warning');
+      setStockError(
+        lang === 'th'
+          ? 'กรุณาอัปโหลดไฟล์รูปภาพสลิปขนาดไม่เกิน 5 MB'
+          : 'Please upload a valid image slip under 5 MB.'
+      );
+      return;
+    }
 
+    setStockError(null);
     setReceiptUploading(true);
-    setTimeout(() => {
+    const readerTimer = window.setTimeout(() => {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setFormReceipt(reader.result as string);
+        if (typeof reader.result === 'string' && reader.result.startsWith('data:image/')) {
+          setFormReceipt(reader.result);
+        }
+        setReceiptUploading(false);
+      };
+      reader.onerror = () => {
         setReceiptUploading(false);
       };
       reader.readAsDataURL(file);
-    }, 1000);
+    }, 400);
+    timeoutsRef.current.push(readerTimer);
   };
 
   const handleReset = () => {
+    clearScheduledTimeouts();
     onClearCart();
     setStep('cart');
     setBringVessel(false);
@@ -236,8 +299,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             )}
           </div>
           <button
+            type="button"
             onClick={step === 'tracking' ? handleReset : onClose}
-            className="p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+            aria-label={lang === 'th' ? 'ปิดตะกร้าสินค้า' : 'Close cart'}
+            className="p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -535,6 +600,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   onClick={() => {
                     triggerHaptic('medium');
                     setStockError(null);
+                    setCountdown(180);
                     setStep('checkout');
                   }}
                   className={`w-full py-3.5 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-black transition-all flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-rose-500/10 cursor-pointer ${
@@ -598,10 +664,24 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 text-center space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800 pb-2">
                     <span className="text-xs font-black text-slate-700 dark:text-slate-300">PromptPay QR</span>
-                    <span className="text-xs font-bold text-rose-500 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 animate-pulse" />
-                      <span>{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</span>
-                    </span>
+                    {countdown > 0 ? (
+                      <span className="text-xs font-bold text-rose-500 flex items-center gap-1 tabular-nums">
+                        <Clock className="w-3.5 h-3.5 animate-pulse" />
+                        <span>{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setCountdown(180);
+                        }}
+                        className="text-[11px] font-black text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>{lang === 'th' ? 'รีเซ็ต QR ใหม่' : 'Reset QR Timer'}</span>
+                      </button>
+                    )}
                   </div>
 
                   {/* Dynamic PromptPay QR Representation */}
@@ -890,8 +970,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={handleReset}
-              className="w-full py-3.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 active:scale-95 shadow-md"
+              className="w-full py-3.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 active:scale-95 shadow-md cursor-pointer"
             >
               <span>{lang === 'th' ? "เสร็จสิ้น / สั่งซื้อเพิ่ม" : "Done / Order Again"}</span>
             </button>
