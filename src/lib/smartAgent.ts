@@ -290,3 +290,298 @@ export function getRecurringOrderSuggestion(
   };
 }
 
+export interface SearchIntentResolution {
+  intentTagTh: string;
+  intentTagEn: string;
+  matchedIds: Set<string>;
+}
+
+/**
+ * Semantic Search & Dietary Intent Finder: resolves Thai/English natural queries
+ * (e.g., vegan/"เจ", low sugar/"ไม่หวาน", crispy/"กรอบ", price ceiling/"ต่ำกว่า 20", morning sets).
+ */
+export function resolveSmartSearchIntent(
+  rawQuery: string,
+  products: Product[]
+): SearchIntentResolution | null {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return null;
+
+  const priceMatch = q.match(/(?:under|below|max|<|<=|ต่ำกว่า|ไม่เกิน)\s*(\d+)/i);
+  if (priceMatch) {
+    const cap = Number(priceMatch[1]);
+    if (!Number.isNaN(cap) && cap > 0) {
+      return {
+        intentTagTh: `เมนูราคาไม่เกิน ฿${cap}`,
+        intentTagEn: `Budget Pick ≤ ฿${cap}`,
+        matchedIds: new Set(products.filter((p) => p.price <= cap).map((p) => p.id)),
+      };
+    }
+  }
+
+  if (/(เจ|vegan|plant|มังสวิรัติ|dairy.?free|ไม่ใส่นมวัว)/i.test(q)) {
+    return {
+      intentTagTh: 'เมนูเจ / แพลนต์เบส 100%',
+      intentTagEn: '100% Plant-Based / Vegan Match',
+      matchedIds: new Set(
+        products
+          .filter((p) =>
+            ['soymilk', 'ginger', 'snacks', 'toppings', 'bags'].includes(p.category)
+          )
+          .map((p) => p.id)
+      ),
+    };
+  }
+
+  if (/(หวานน้อย|ไม่หวาน|sugar.?free|unsweetened|no.?sugar|keto|คีโต|ลดหวาน)/i.test(q)) {
+    return {
+      intentTagTh: 'ทางเลือกหวานน้อย / ไม่เติมน้ำตาล',
+      intentTagEn: 'Low / Unsweetened Intent Match',
+      matchedIds: new Set(
+        products
+          .filter(
+            (p) =>
+              p.id === 'soymilk-1' ||
+              p.id === 'soymilk-4' ||
+              p.category === 'ginger' ||
+              p.id === 'snack-1'
+          )
+          .map((p) => p.id)
+      ),
+    };
+  }
+
+  if (/(กรอบ|crispy|crunch|ทอด|cruller|patongko|ปาท่องโก๋|เช้า|breakfast)/i.test(q)) {
+    return {
+      intentTagTh: 'เมนูกรอบอุ่นยามเช้า',
+      intentTagEn: 'Crispy Morning Favorites',
+      matchedIds: new Set(
+        products
+          .filter((p) => ['snacks', 'toast', 'soymilk'].includes(p.category))
+          .map((p) => p.id)
+      ),
+    };
+  }
+
+  if (/(อุ่น|ร้อน|ขิง|ginger|soothing|warm|คอ|ย่อย|digest)/i.test(q)) {
+    return {
+      intentTagTh: 'เมนูอุ่นท้อง & น้ำขิง',
+      intentTagEn: 'Warm Ginger & Soothing Bowls',
+      matchedIds: new Set(
+        products
+          .filter((p) => p.category === 'ginger' || p.isBeverage)
+          .map((p) => p.id)
+      ),
+    };
+  }
+
+  return null;
+}
+
+export interface KitchenWindowStatus {
+  isOpenNow: boolean;
+  activeQueueCount: number;
+  estimatedWaitMinutes: number;
+  loadLevel: 'smooth' | 'moderate' | 'busy';
+  windowLabelTh: string;
+  windowLabelEn: string;
+  subLabelTh: string;
+  subLabelEn: string;
+}
+
+/**
+ * Real-Time Kitchen Queue & Shift Predictor for Chiang Mai branch hours:
+ * Morning 06:00–11:00, Evening 16:00–22:00.
+ */
+export function getKitchenWindowStatus(
+  orders: Order[],
+  basePrepMinutes = 12,
+  nowDate: Date = new Date()
+): KitchenWindowStatus {
+  const activeQueueCount = orders.filter(
+    (o) => o.status === 'pending' || o.status === 'preparing'
+  ).length;
+  const hour = nowDate.getHours();
+  const isMorning = hour >= 6 && hour < 11;
+  const isEvening = hour >= 16 && hour < 22;
+  const isOpenNow = isMorning || isEvening;
+
+  const queueExtra = Math.min(18, activeQueueCount * 3);
+  const estimatedWaitMinutes = Math.max(5, basePrepMinutes + queueExtra);
+  const loadLevel: KitchenWindowStatus['loadLevel'] =
+    activeQueueCount >= 5 ? 'busy' : activeQueueCount >= 2 ? 'moderate' : 'smooth';
+
+  if (isOpenNow) {
+    return {
+      isOpenNow: true,
+      activeQueueCount,
+      estimatedWaitMinutes,
+      loadLevel,
+      windowLabelTh: isMorning ? 'เตารอบเช้าเปิดรับออเดอร์' : 'เตารอบเย็นเปิดรับออเดอร์',
+      windowLabelEn: isMorning ? 'Morning Wok Open' : 'Evening Kitchen Open',
+      subLabelTh:
+        loadLevel === 'busy'
+          ? `คิวกำลังแน่น (${activeQueueCount} คิว) · ประมาณ ${estimatedWaitMinutes} นาที`
+          : loadLevel === 'moderate'
+          ? `คิวกำลังดี (${activeQueueCount} คิว) · ประมาณ ${estimatedWaitMinutes} นาที`
+          : `คิวว่าง พร้อมปรุงทันที · ประมาณ ${estimatedWaitMinutes} นาที`,
+      subLabelEn:
+        loadLevel === 'busy'
+          ? `Peak rush (${activeQueueCount} active) · ~${estimatedWaitMinutes} min pickup`
+          : loadLevel === 'moderate'
+          ? `Steady queue (${activeQueueCount} active) · ~${estimatedWaitMinutes} min pickup`
+          : `Fast prep · Ready in ~${estimatedWaitMinutes} min`,
+    };
+  }
+
+  const nextWindowTh = hour >= 11 && hour < 16 ? 'เปิดรับออเดอร์รอบเย็น 16:00 น.' : 'เปิดรับออเดอร์รอบเช้า 06:00 น.';
+  const nextWindowEn = hour >= 11 && hour < 16 ? 'Next firing opens at 16:00' : 'Next morning firing opens at 06:00';
+
+  return {
+    isOpenNow: false,
+    activeQueueCount,
+    estimatedWaitMinutes,
+    loadLevel,
+    windowLabelTh: 'จองคิวล่วงหน้าสำหรับรอบถัดไป',
+    windowLabelEn: 'Pre-Order for Next Kitchen Window',
+    subLabelTh: `${nextWindowTh} · ใช้เวลาเตรียม ~${estimatedWaitMinutes} นาที`,
+    subLabelEn: `${nextWindowEn} · ~${estimatedWaitMinutes} min prep time`,
+  };
+}
+
+export interface LoyaltyBasketOpportunity {
+  currentPoints: number;
+  cartEarnedPoints: number;
+  projectedPoints: number;
+  nextMilestonePoints: number;
+  pointsMissingAfterCart: number;
+  nextRewardTh: string;
+  nextRewardEn: string;
+  suggestedBooster: Product | null;
+}
+
+/**
+ * Loyalty Milestone Optimizer: computes points earned from the active basket and
+ * identifies if a single low-cost item bridges the gap to the next free reward.
+ */
+export function getLoyaltyBasketOpportunity(
+  orders: Order[],
+  cartSubtotalAfterDiscount: number,
+  products: Product[],
+  cartProductIds: Set<string>
+): LoyaltyBasketOpportunity {
+  const spent = orders.reduce((s, o) => s + (o.total || 0), 0);
+  const currentPoints = Math.floor(spent / 10) + 25;
+  const cartEarnedPoints = Math.floor(Math.max(0, cartSubtotalAfterDiscount) / 10);
+  const projectedPoints = currentPoints + cartEarnedPoints;
+
+  const milestones = [
+    {
+      pts: 50,
+      th: 'ฟรี ปาท่องโก๋ 2 ตัว',
+      en: 'Free 2-pc Crispy Patongko',
+    },
+    {
+      pts: 100,
+      th: 'ส่วนลดเครื่องดื่ม ฿20',
+      en: '฿20 Off Any Soy Milk Drink',
+    },
+    {
+      pts: 150,
+      th: 'ระดับ Gold & สิทธิพิเศษ VIP',
+      en: 'Gold Member Status Upgrade',
+    },
+    {
+      pts: 200,
+      th: 'ถุงผ้าเก็บความเย็นล้านนาฟรี',
+      en: 'Free Lanna Thermal Cooler Bag',
+    },
+  ];
+
+  const upcoming =
+    milestones.find((m) => projectedPoints < m.pts) || milestones[milestones.length - 1];
+  const pointsMissingAfterCart = Math.max(0, upcoming.pts - projectedPoints);
+
+  const suggestedBooster =
+    pointsMissingAfterCart > 0 && pointsMissingAfterCart <= 4
+      ? products
+          .filter(
+            (p) =>
+              p.stock > 0 &&
+              !cartProductIds.has(p.id) &&
+              p.price >= pointsMissingAfterCart * 10 &&
+              p.price <= 50
+          )
+          .sort((a, b) => a.price - b.price)[0] || null
+      : null;
+
+  return {
+    currentPoints,
+    cartEarnedPoints,
+    projectedPoints,
+    nextMilestonePoints: upcoming.pts,
+    pointsMissingAfterCart,
+    nextRewardTh: upcoming.th,
+    nextRewardEn: upcoming.en,
+    suggestedBooster,
+  };
+}
+
+export interface MerchantDemandForecast {
+  windowNameTh: string;
+  windowNameEn: string;
+  recommendedPatongkoBatch: number;
+  recommendedSoymilkBatch: number;
+  topCategoryLabelTh: string;
+  topCategoryLabelEn: string;
+  avgBasketBaht: number;
+}
+
+/**
+ * Predictive Merchant Batch-Prep Forecaster for Admin: estimates next-window cooking
+ * volume across fried snacks and freshly pressed soy milk from live order trends.
+ */
+export function getMerchantDemandForecast(
+  orders: Order[],
+  products: Product[],
+  nowDate: Date = new Date()
+): MerchantDemandForecast {
+  const hour = nowDate.getHours();
+  const isMorningPrep = hour < 12 || hour >= 21;
+
+  let snackUnits = 0;
+  let drinkUnits = 0;
+  let totalRevenue = 0;
+
+  orders.forEach((o) => {
+    totalRevenue += o.total || 0;
+    (o.items || []).forEach((it) => {
+      const prod = products.find((p) => p.id === it.productId);
+      const cat = prod?.category || 'snacks';
+      if (cat === 'snacks' || cat === 'toast' || cat === 'donuts') {
+        snackUnits += it.quantity || 1;
+      } else {
+        drinkUnits += it.quantity || 1;
+      }
+    });
+  });
+
+  const factor = Math.max(1, orders.length > 0 ? Math.ceil(orders.length / 2) : 1);
+  const recommendedPatongkoBatch = Math.max(40, snackUnits * 3 + factor * 15);
+  const recommendedSoymilkBatch = Math.max(30, drinkUnits * 3 + factor * 12);
+  const avgBasketBaht = orders.length > 0 ? Math.round(totalRevenue / orders.length) : 65;
+
+  const snacksDominant = snackUnits >= drinkUnits;
+
+  return {
+    windowNameTh: isMorningPrep ? 'รอบเช้าถัดไป (06:00–11:00)' : 'รอบเย็นถัดไป (16:00–22:00)',
+    windowNameEn: isMorningPrep ? 'Next Morning Firing (06:00–11:00)' : 'Next Evening Firing (16:00–22:00)',
+    recommendedPatongkoBatch,
+    recommendedSoymilkBatch,
+    topCategoryLabelTh: snacksDominant ? 'ปาท่องโก๋ & ขนมปังเตาถ่านนำตลาด' : 'น้ำเต้าหู้ & เครื่องดื่มนำตลาด',
+    topCategoryLabelEn: snacksDominant ? 'Pa Thong Ko & Toast Leading' : 'Soy Milk & Drinks Leading',
+    avgBasketBaht,
+  };
+}
+
+

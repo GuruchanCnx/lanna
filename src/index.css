@@ -233,6 +233,25 @@
   animation: traveling-spark 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-gentle-delayed {
+  animation: float-gentle 4.8s ease-in-out 0.9s infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

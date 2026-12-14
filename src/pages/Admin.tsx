@@ -12,7 +12,7 @@ import { RichTextEditor } from '../components/RichTextEditor';
 import { StoreSettingsModal } from '../components/StoreSettingsModal';
 import { MapEditModal } from '../components/MapEditModal';
 import { triggerHaptic } from '../lib/haptics';
-import { getAgenticStockInsights } from '../lib/smartAgent';
+import { getAgenticStockInsights, getMerchantDemandForecast } from '../lib/smartAgent';
 import { InventoryMenuInfographics } from '../components/InventoryMenuInfographics';
 import { InventoryInsightD3 } from '../components/InventoryInsightD3';
 
@@ -327,6 +327,11 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     [products, orders]
   );
 
+  const demandForecast = useMemo(
+    () => getMerchantDemandForecast(orders, products),
+    [orders, products]
+  );
+
   const stockStats = useMemo(() => {
     const total = products.length;
     const out = products.filter((p) => p.stock <= 0).length;
@@ -621,6 +626,42 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
                 ))}
               </div>
             )}
+
+            {/* Predictive Merchant Batch-Prep Forecast Bar */}
+            <div className="pt-3 border-t border-rose-500/15 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-white/10">
+                <span className="text-[10px] font-bold text-slate-400 block">
+                  {lang === 'th' ? 'รอบเตรียมปรุงถัดไป' : 'Prep Window'}
+                </span>
+                <span className="font-black text-slate-800 dark:text-white text-[11px] mt-0.5 block truncate">
+                  {lang === 'th' ? demandForecast.windowNameTh : demandForecast.windowNameEn}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-white/10">
+                <span className="text-[10px] font-bold text-slate-400 block">
+                  {lang === 'th' ? 'แนะนำทอดปาท่องโก๋' : 'Target Pa Thong Ko'}
+                </span>
+                <span className="font-black text-rose-600 dark:text-rose-400 text-sm tabular-nums mt-0.5 block">
+                  {demandForecast.recommendedPatongkoBatch} {lang === 'th' ? 'ชิ้น' : 'pcs'}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-white/10">
+                <span className="text-[10px] font-bold text-slate-400 block">
+                  {lang === 'th' ? 'แนะนำต้มน้ำเต้าหู้' : 'Target Soymilk Batch'}
+                </span>
+                <span className="font-black text-amber-600 dark:text-amber-400 text-sm tabular-nums mt-0.5 block">
+                  {demandForecast.recommendedSoymilkBatch} {lang === 'th' ? 'แก้ว' : 'cups'}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-white/10">
+                <span className="text-[10px] font-bold text-slate-400 block">
+                  {lang === 'th' ? 'ยอดเฉลี่ยต่อบิล' : 'Avg Order Value'}
+                </span>
+                <span className="font-black text-emerald-600 dark:text-emerald-400 text-sm tabular-nums mt-0.5 block">
+                  ฿{demandForecast.avgBasketBaht}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

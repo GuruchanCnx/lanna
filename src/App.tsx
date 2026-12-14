@@ -31,7 +31,13 @@ import { CategoryDropdown } from './components/CategoryDropdown';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
 import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
-import { getAgenticRecommendation, getRecurringOrderSuggestion } from './lib/smartAgent';
+import {
+  getAgenticRecommendation,
+  getRecurringOrderSuggestion,
+  resolveSmartSearchIntent,
+  getKitchenWindowStatus,
+} from './lib/smartAgent';
+import { getStoreSettings } from './lib/storeSettings';
 
 const BestSellersPage = lazy(() =>
   import('./components/BestSellersPage').then((m) => ({ default: m.BestSellersPage }))
@@ -76,6 +82,7 @@ function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [userOrders, setUserOrders] = useState<Order[]>([]);
+  const [kitchenOrders, setKitchenOrders] = useState<Order[]>([]);
 
   // Order History Filter states
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pending' | 'preparing' | 'ready' | 'completed'>('all');
@@ -110,8 +117,12 @@ function App() {
   const t = translations[lang];
 
   const fetchProducts = useCallback(async () => {
-    const data = await db.collection('products').get() as Product[];
+    const [data, allOrders] = await Promise.all([
+      db.collection('products').get() as Promise<Product[]>,
+      db.collection('orders').get() as Promise<Order[]>,
+    ]);
     setProducts(data);
+    setKitchenOrders(allOrders);
   }, []);
 
   const fetchUserOrders = useCallback(async () => {
@@ -261,6 +272,7 @@ function App() {
       }
       if (!detail || detail.collection === 'orders') {
         fetchUserOrders();
+        db.collection('orders').get().then((all) => setKitchenOrders(all as Order[]));
       }
     };
     window.addEventListener('fs-data-updated', handleDataUpdated);
@@ -689,6 +701,15 @@ function App() {
     [currentUser, products, userOrders]
   );
 
+  const kitchenWindowStatus = useMemo(
+    () =>
+      getKitchenWindowStatus(
+        kitchenOrders,
+        getStoreSettings().fulfillment?.averageWaitMinutes || 15
+      ),
+    [kitchenOrders]
+  );
+
   const handleQuickReorderFavorites = () => {
     if (!recurringQuickReorder) return;
     let addedAny = false;
@@ -787,10 +808,12 @@ function App() {
     }, 100);
   };
 
-  // Filter products by search query
+  // Semantic Natural-Language & Dietary Intent Search + Substring Search
   const query = searchQuery.trim().toLowerCase();
+  const searchIntent = resolveSmartSearchIntent(searchQuery, products);
   const searchedProducts = products.filter((p) => {
     if (!query) return true;
+    if (searchIntent?.matchedIds.has(p.id)) return true;
     const matchNameTh = p.nameTh?.toLowerCase().includes(query);
     const matchNameEn = p.nameEn?.toLowerCase().includes(query);
     const matchDescTh = p.descriptionTh?.toLowerCase().includes(query);
@@ -1538,14 +1561,18 @@ function App() {
               </section>
             )}
 
-            {/* 3. SHORT, STRIKING EDITORIAL STATEMENT + RECIPES ENTRY */}
+            {/* 3. SHORT, STRIKING EDITORIAL STATEMENT + LIVE KITCHEN WINDOW */}
             <div className="liquid-glass-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-2.5 max-w-xl">
-                <p className="text-[11px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">
-                  {lang === 'th'
-                    ? 'วันชัย · วัวลาย ซอย 2 · จุดเตาตั้งแต่ 06:00 น.'
-                    : 'Wanchai · Wua Lai Soi 2 · Fired Since 06:00 AM'}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                  <span>
+                    {lang === 'th' ? kitchenWindowStatus.windowLabelTh : kitchenWindowStatus.windowLabelEn}
+                  </span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-bold normal-case tabular-nums">
+                    {lang === 'th' ? kitchenWindowStatus.subLabelTh : kitchenWindowStatus.subLabelEn}
+                  </span>
+                </div>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
                   {lang === 'th'
                     ? 'ถั่วเหลืองดอย Non-GMO คั้นสดหม้อทองเหลือง ปาท่องโก๋สะบัดน้ำมัน 0% ไขมันทรานส์'
@@ -1727,15 +1754,50 @@ function App() {
                   </button>
                 </div>
               )}
+              {/* Smart Intent Filter Suggestions */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-rose-500" />
+                  <span>{lang === 'th' ? 'ค้นหาอัจฉริยะ:' : 'Smart Intents:'}</span>
+                </span>
+                {[
+                  { q: lang === 'th' ? 'เจ' : 'vegan', labelTh: 'เมนูเจ / แพลนต์เบส', labelEn: 'Vegan / Plant-Based' },
+                  { q: lang === 'th' ? 'ไม่หวาน' : 'no sugar', labelTh: 'หวานน้อย / ไม่เติมน้ำตาล', labelEn: 'Low / No Sugar' },
+                  { q: lang === 'th' ? 'กรอบ' : 'crispy', labelTh: 'กรอบอุ่นยามเช้า', labelEn: 'Crispy Morning' },
+                  { q: lang === 'th' ? 'ต่ำกว่า 25' : 'under 25', labelTh: 'ราคา ≤ ฿25', labelEn: 'Under ฿25' },
+                ].map((intentChip) => (
+                  <button
+                    key={intentChip.q}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setSearchQuery(intentChip.q);
+                      addRecentSearch(intentChip.q);
+                    }}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-xl border transition-all active:scale-95 cursor-pointer ${
+                      searchQuery.trim().toLowerCase() === intentChip.q.toLowerCase()
+                        ? 'bg-rose-500 text-white border-rose-500 shadow-2xs'
+                        : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-rose-300'
+                    }`}
+                  >
+                    {lang === 'th' ? intentChip.labelTh : intentChip.labelEn}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Active search query status banner */}
             {query && (
-              <div className="flex items-center justify-between px-4 py-2.5 bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-2xl">
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-2xl">
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex flex-wrap items-center gap-2">
                   <span>{t.searchResults}: </span>
                   <span className="text-rose-600 dark:text-rose-400 font-extrabold">"{searchQuery}"</span>
-                  <span className="text-slate-400 ml-1.5 font-normal">({searchedProducts.length} {t.itemsCount})</span>
+                  {searchIntent && (
+                    <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                      · {lang === 'th' ? searchIntent.intentTagTh : searchIntent.intentTagEn}
+                    </span>
+                  )}
+                  <span className="text-slate-400 font-normal tabular-nums">({searchedProducts.length} {t.itemsCount})</span>
                 </div>
                 <button
                   type="button"
@@ -2608,6 +2670,7 @@ function App() {
         onClose={() => setIsCartOpen(false)} 
         cart={cart} 
         products={products}
+        userOrders={userOrders}
         onQuickAddProduct={handleAddToCart}
         onUpdateQuantity={handleUpdateCartQuantity} 
         onClearCart={handleClearCart} 
