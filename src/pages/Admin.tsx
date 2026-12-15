@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Database, RefreshCw, Layers, Terminal, LayoutGrid, Plus, Edit2, Trash2, 
   ShieldAlert, CheckCircle, Play, AlertCircle, Trash, Code,
-  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp
+  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp, ChefHat
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { db } from '../lib/firebaseMock';
@@ -15,6 +15,7 @@ import { triggerHaptic } from '../lib/haptics';
 import { getAgenticStockInsights, getMerchantDemandForecast } from '../lib/smartAgent';
 import { InventoryMenuInfographics } from '../components/InventoryMenuInfographics';
 import { InventoryInsightD3 } from '../components/InventoryInsightD3';
+import { KitchenDisplaySystem } from '../components/KitchenDisplaySystem';
 
 interface AdminProps {
   lang: Language;
@@ -25,7 +26,7 @@ interface AdminProps {
 
 export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest, onRefreshProducts }) => {
   const t = translations[lang];
-  const [activeTab, setActiveTab] = useState<'inventory' | 'insight' | 'orders' | 'migration'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'insight' | 'kds' | 'orders' | 'migration'>('inventory');
   
   // Inventory & Stock State
   const [products, setProducts] = useState<Product[]>([]);
@@ -107,10 +108,10 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [deletingId]);
 
-  const selectAdminTab = (tab: 'inventory' | 'insight' | 'orders' | 'migration') => {
+  const selectAdminTab = (tab: 'inventory' | 'insight' | 'kds' | 'orders' | 'migration') => {
     triggerHaptic('light');
     setActiveTab(tab);
-    if (tab === 'orders') {
+    if (tab === 'orders' || tab === 'kds') {
       fetchOrders();
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -435,8 +436,23 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </button>
             <button
               type="button"
+              onClick={() => selectAdminTab('kds')}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'kds'
+                  ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <ChefHat className="w-4 h-4 text-sky-500" />
+              <span>{lang === 'th' ? 'จอครัว (KDS)' : 'Kitchen KDS'}</span>
+              <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 tabular-nums">
+                {orders.filter((o) => o.status !== 'completed').length}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => selectAdminTab('orders')}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'orders'
                   ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -984,6 +1000,17 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
           orders={orders}
           lang={lang}
           onRestockSkus={handleRestockIngredientSkus}
+        />
+      )}
+
+      {/* KITCHEN DISPLAY SYSTEM (KDS) TAB */}
+      {activeTab === 'kds' && (
+        <KitchenDisplaySystem
+          orders={orders}
+          lang={lang}
+          onAdvanceStatus={handleOrderStatusChange}
+          onRefreshOrders={fetchOrders}
+          onCancelAndRestore={handleCancelOrderAndRestoreStock}
         />
       )}
 

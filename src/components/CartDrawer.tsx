@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   X, ShoppingBag, Plus, Minus, Check, ArrowRight, ShieldCheck, 
   Clock, ArrowUpRight, Upload, Sparkles, Coffee, AlertCircle, RefreshCw, CheckCircle,
-  MessageSquare, Gift, Flame
+  MessageSquare, Gift, Flame, QrCode, Maximize2
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { CartItem, Order, Product, UserProfile } from '../lib/types';
@@ -15,6 +15,8 @@ import {
   getLoyaltyBasketOpportunity,
 } from '../lib/smartAgent';
 import { OrderTrackingMap } from './OrderTrackingMap';
+import { PromptPayQRModal } from './PromptPayQRModal';
+import { buildPromptPayPayload, generatePromptPayQrDataUrl } from '../lib/promptpayQr';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -58,6 +60,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [countdown, setCountdown] = useState(180); // 3 minutes for PromptPay
   const [trackingStatus, setTrackingStatus] = useState<'pending' | 'preparing' | 'ready' | 'completed'>('pending');
   const [stockError, setStockError] = useState<string | null>(null);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [inlineQrUrl, setInlineQrUrl] = useState<string>('');
+  const [storeSettings, setStoreSettings] = useState(() => getStoreSettings());
   const timeoutsRef = useRef<number[]>([]);
 
   const clearScheduledTimeouts = () => {
@@ -138,6 +143,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       ),
     [userOrders, total, products, cart]
   );
+
+  // Keep PromptPay & fulfillment settings synced
+  useEffect(() => {
+    const sync = () => setStoreSettings(getStoreSettings());
+    window.addEventListener('store-settings-updated', sync);
+    return () => window.removeEventListener('store-settings-updated', sync);
+  }, []);
+
+  // Generate live scannable PromptPay QR code encoding exact order total
+  useEffect(() => {
+    if (!isOpen || step !== 'checkout' || paymentMethod !== 'promptpay' || total <= 0) {
+      return;
+    }
+    let cancelled = false;
+    const payload = buildPromptPayPayload(storeSettings.promptpay.accountNumber, total);
+    generatePromptPayQrDataUrl(payload, 280)
+      .then((url) => {
+        if (!cancelled) setInlineQrUrl(url);
+      })
+      .catch((err) => {
+        console.error('Inline PromptPay QR generation failed:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, step, paymentMethod, total, storeSettings.promptpay.accountNumber]);
 
   // PromptPay countdown timer
   useEffect(() => {
@@ -299,6 +330,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     setFormReceipt('');
     setActiveOrder(null);
     setStockError(null);
+    setIsQrModalOpen(false);
     setCountdown(180);
     onClose();
   };
@@ -306,6 +338,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   if (!isOpen) return null;
 
   return (
+    <>
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-md animate-fade-in">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl border-l border-slate-100 dark:border-slate-800 transition-all duration-300">
         
@@ -774,49 +807,71 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     )}
                   </div>
 
-                  {/* Dynamic PromptPay QR Representation */}
-                  <div className="relative w-48 h-48 bg-white p-3 rounded-2xl border border-slate-150 shadow-md mx-auto flex flex-col items-center justify-center">
-                    {/* PromptPay Header */}
-                    <div className="w-full bg-blue-900 text-white py-1 rounded-t-lg text-[9px] font-black uppercase tracking-wider mb-2">
-                      PromptPay
+                  {/* Dynamic Scannable PromptPay QR Preview */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setIsQrModalOpen(true);
+                    }}
+                    className="group relative w-48 bg-white p-3 rounded-2xl border border-slate-200 hover:border-rose-400 shadow-md mx-auto flex flex-col items-center justify-center transition-all cursor-pointer"
+                  >
+                    <div className="w-full bg-[#0F2B5B] text-white py-1 rounded-t-lg text-[9px] font-black uppercase tracking-wider mb-2">
+                      Thai QR · PromptPay
                     </div>
-                    {/* Mock QR Code Pattern */}
-                    <div className="relative w-32 h-32 bg-slate-900 p-1.5 rounded-lg flex items-center justify-center">
-                      <div className="w-full h-full bg-white flex flex-wrap p-1">
-                        {Array.from({ length: 16 }).map((_, i) => (
-                          <div 
-                            key={i} 
-                            className={`w-1/4 h-1/4 ${
-                              (i % 3 === 0 || i % 5 === 1 || i === 0 || i === 3 || i === 12 || i === 15) 
-                                ? 'bg-slate-950' 
-                                : 'bg-white'
-                            }`}
-                          />
-                        ))}
+                    {inlineQrUrl ? (
+                      <img
+                        src={inlineQrUrl}
+                        alt={`PromptPay QR ฿${total.toFixed(2)}`}
+                        className="w-36 h-36 object-contain"
+                      />
+                    ) : (
+                      <div className="w-36 h-36 flex items-center justify-center bg-slate-100 rounded-lg text-[11px] font-bold text-slate-400">
+                        <QrCode className="w-7 h-7 animate-pulse" />
                       </div>
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-900 text-white text-[8px] font-extrabold px-1 py-0.5 rounded border border-white">
-                        ฿{total}
-                      </div>
+                    )}
+                    <div className="w-full pt-1.5 mt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-black text-slate-800 tabular-nums">
+                      <span>฿{total.toFixed(2)}</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-500 group-hover:underline">
+                        <Maximize2 className="w-3 h-3" />
+                        <span>{lang === 'th' ? 'ขยาย' : 'Expand'}</span>
+                      </span>
                     </div>
-                  </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      setIsQrModalOpen(true);
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99] transition-all cursor-pointer tabular-nums"
+                  >
+                    <QrCode className="w-4 h-4 shrink-0" />
+                    <span>
+                      {lang === 'th'
+                        ? `เปิดหน้าต่าง QR โอนด่วน (฿${total.toFixed(2)})`
+                        : `Open Dynamic PromptPay QR Modal (฿${total.toFixed(2)})`}
+                    </span>
+                  </button>
 
                   <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 text-left text-xs space-y-1">
                     <div className="flex justify-between items-center">
                       <span className="text-[10px] text-slate-400 font-bold uppercase">{lang === 'th' ? 'ชื่อบัญชี' : 'Account Name'}</span>
-                      <span className="font-extrabold text-slate-800 dark:text-white text-[11px] truncate">{getStoreSettings().promptpay.accountName}</span>
+                      <span className="font-extrabold text-slate-800 dark:text-white text-[11px] truncate">{storeSettings.promptpay.accountName}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[10px] text-slate-400 font-bold uppercase">{lang === 'th' ? 'พร้อมเพย์' : 'PromptPay ID'}</span>
-                      <span className="font-mono font-black text-rose-500 text-xs">{getStoreSettings().promptpay.accountNumber}</span>
+                      <span className="font-mono font-black text-rose-500 text-xs">{storeSettings.promptpay.accountNumber}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[10px] text-slate-400 font-bold uppercase">{lang === 'th' ? 'ธนาคาร' : 'Bank'}</span>
-                      <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">{getStoreSettings().promptpay.bankName}</span>
+                      <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">{storeSettings.promptpay.bankName}</span>
                     </div>
                   </div>
 
                   <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
-                    {getStoreSettings().promptpay.promptPayNote || t.promptPayInstructions}
+                    {storeSettings.promptpay.promptPayNote || t.promptPayInstructions}
                   </p>
 
                   {/* Slip Upload */}
@@ -1071,5 +1126,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
       </div>
     </div>
+
+    <PromptPayQRModal
+      isOpen={isQrModalOpen}
+      onClose={() => setIsQrModalOpen(false)}
+      total={total}
+      countdown={countdown}
+      onResetCountdown={() => setCountdown(180)}
+      promptpay={storeSettings.promptpay}
+      lang={lang}
+      receipt={receipt}
+      receiptUploading={receiptUploading}
+      onReceiptUpload={handleReceiptUpload}
+    />
+    </>
   );
 };
