@@ -18,7 +18,10 @@ import {
   ChefSpecialConfig,
   ChefSpecialItem,
   DEFAULT_CHEF_SPECIALS,
+  WEEKDAYS_META,
+  formatDaysOfWeekLabel,
   getStoreSettings,
+  getTodaysScheduledSpecialIndex,
   saveStoreSettings,
 } from '../lib/storeSettings';
 import { triggerHaptic } from '../lib/haptics';
@@ -40,6 +43,7 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
   onOrderSpecial,
 }) => {
   const [config, setConfig] = useState<ChefSpecialConfig>(() => getStoreSettings().chefSpecial);
+  const [browseIndex, setBrowseIndex] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<ChefSpecialConfig>(() => getStoreSettings().chefSpecial);
   const [justOrderedId, setJustOrderedId] = useState<string | null>(null);
@@ -66,8 +70,16 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
   }, [isEditing]);
 
   const items = config.items.length > 0 ? config.items : DEFAULT_CHEF_SPECIALS;
-  const activeIndex = Math.max(0, Math.min(items.length - 1, config.activeIndex || 0));
+  const scheduledTodayIndex = getTodaysScheduledSpecialIndex(config);
+  const activeIndex =
+    browseIndex !== null
+      ? Math.max(0, Math.min(items.length - 1, browseIndex))
+      : scheduledTodayIndex;
   const activeSpecial = items[activeIndex];
+  const todayDayNum = new Date().getDay();
+  const isViewingTodayScheduled =
+    config.scheduleMode === 'weekly' &&
+    Boolean(activeSpecial.daysOfWeek?.includes(todayDayNum));
 
   // If banner is hidden by owner, show compact restore bar ONLY to admin
   if (!config.isVisible) {
@@ -114,10 +126,14 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
     if (items.length <= 1) return;
     triggerHaptic('light');
     const nextIndex = (activeIndex + delta + items.length) % items.length;
-    persistChefSpecial({
-      ...config,
-      activeIndex: nextIndex,
-    });
+    if (config.scheduleMode === 'weekly') {
+      setBrowseIndex(nextIndex);
+    } else {
+      persistChefSpecial({
+        ...config,
+        activeIndex: nextIndex,
+      });
+    }
   };
 
   const handleQuickOrder = () => {
@@ -183,12 +199,42 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
       tag: 'soymilk',
       availableUntilTh: 'จำกัด 25 แก้ววันนี้',
       availableUntilEn: 'Limited 25 cups today',
+      daysOfWeek: [],
     };
     setDraft((prev) => ({
       ...prev,
       activeIndex: prev.items.length,
       items: [...prev.items, newItem],
     }));
+  };
+
+  const handleToggleDraftDay = (slotIdx: number, dayNum: number) => {
+    triggerHaptic('light');
+    setDraft((prev) => {
+      const targetDays = prev.items[slotIdx]?.daysOfWeek || [];
+      const isSelected = targetDays.includes(dayNum);
+      return {
+        ...prev,
+        items: prev.items.map((it, i) => {
+          const existing = it.daysOfWeek || [];
+          if (i === slotIdx) {
+            return {
+              ...it,
+              daysOfWeek: isSelected
+                ? existing.filter((d) => d !== dayNum)
+                : [...existing, dayNum],
+            };
+          }
+          if (!isSelected && existing.includes(dayNum)) {
+            return {
+              ...it,
+              daysOfWeek: existing.filter((d) => d !== dayNum),
+            };
+          }
+          return it;
+        }),
+      };
+    });
   };
 
   const handleRemoveSpecialSlot = (idx: number) => {
@@ -236,6 +282,20 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
                 <span className="text-rose-600 dark:text-rose-400">
                   {lang === 'th' ? activeSpecial.availableUntilTh : activeSpecial.availableUntilEn}
                 </span>
+                {config.scheduleMode === 'weekly' && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                      ·
+                    </span>
+                    <span className="text-emerald-700 dark:text-emerald-400">
+                      {isViewingTodayScheduled
+                        ? lang === 'th'
+                          ? `เมนูแนะนำวันนี้ (${formatDaysOfWeekLabel(activeSpecial.daysOfWeek, lang)})`
+                          : `Today's Flavor (${formatDaysOfWeekLabel(activeSpecial.daysOfWeek, lang)})`
+                        : formatDaysOfWeekLabel(activeSpecial.daysOfWeek, lang)}
+                    </span>
+                  </>
+                )}
               </div>
 
               <h3 className={`font-black text-slate-900 dark:text-white tracking-tight leading-snug ${isSimple ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'}`}>
@@ -255,6 +315,19 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
           {/* Right: Price + Rotate + Quick Order + Admin Edit */}
           <div className="flex flex-wrap md:flex-col md:items-end justify-between gap-2.5 shrink-0">
             <div className="flex items-center gap-2">
+              {browseIndex !== null && browseIndex !== scheduledTodayIndex && config.scheduleMode === 'weekly' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setBrowseIndex(null);
+                  }}
+                  className="min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-black cursor-pointer whitespace-nowrap"
+                >
+                  {lang === 'th' ? 'กลับเมนูวันนี้' : "Today's"}
+                </button>
+              )}
+
               {items.length > 1 && (
                 <div className="flex items-center gap-1 bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl p-0.5">
                   <button
@@ -385,12 +458,35 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
                   </span>
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        scheduleMode: prev.scheduleMode === 'weekly' ? 'manual' : 'weekly',
+                      }))
+                    }
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer ${
+                      draft.scheduleMode === 'weekly'
+                        ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {draft.scheduleMode === 'weekly'
+                      ? lang === 'th'
+                        ? '📅 สลับรายวันอัตโนมัติ'
+                        : '📅 Weekly Schedule'
+                      : lang === 'th'
+                      ? '📌 ปักหมุดเมนูเดียว'
+                      : '📌 Manual Pin'}
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
                       setDraft({
                         isVisible: true,
+                        scheduleMode: 'weekly',
                         activeIndex: 0,
                         updatedAt: new Date().toISOString(),
                         items: DEFAULT_CHEF_SPECIALS,
@@ -425,7 +521,10 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
                         : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                     }`}
                   >
-                    #{idx + 1} {(lang === 'th' ? slot.titleTh : slot.titleEn).slice(0, 22)}
+                    #{idx + 1} {(lang === 'th' ? slot.titleTh : slot.titleEn).slice(0, 20)}
+                    {slot.daysOfWeek && slot.daysOfWeek.length > 0
+                      ? ` (${formatDaysOfWeekLabel(slot.daysOfWeek, lang)})`
+                      : ''}
                   </button>
                 ))}
               </div>
@@ -436,8 +535,8 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-rose-500">
                       {lang === 'th'
-                        ? `กำลังแก้ไขรายการ #${draft.activeIndex + 1} (แสดงเป็นรายการแรก)`
-                        : `Editing Slot #${draft.activeIndex + 1} (Active Banner)`}
+                        ? `กำลังแก้ไขรายการ #${draft.activeIndex + 1}`
+                        : `Editing Slot #${draft.activeIndex + 1}`}
                     </span>
                     {draft.items.length > 1 && (
                       <button
@@ -449,6 +548,36 @@ export const ChefSpecialBanner: React.FC<ChefSpecialBannerProps> = ({
                         <span>{lang === 'th' ? 'ลบรายการนี้' : 'Delete Slot'}</span>
                       </button>
                     )}
+                  </div>
+
+                  {/* Recurring Weekday Selector */}
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">
+                      {lang === 'th'
+                        ? 'วันที่แสดงหมุนเวียนประจำสัปดาห์'
+                        : 'Recurring Days of Week'}
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {WEEKDAYS_META.map((dayInfo) => {
+                        const checked = Boolean(
+                          draft.items[draft.activeIndex].daysOfWeek?.includes(dayInfo.day)
+                        );
+                        return (
+                          <button
+                            key={dayInfo.day}
+                            type="button"
+                            onClick={() => handleToggleDraftDay(draft.activeIndex, dayInfo.day)}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${
+                              checked
+                                ? 'bg-rose-500 text-white border-rose-500'
+                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                            }`}
+                          >
+                            {lang === 'th' ? dayInfo.shortTh : dayInfo.shortEn}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

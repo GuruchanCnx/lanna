@@ -67,4 +67,24 @@ export const DIRTY_DOZEN_CASES: SecurityTestCase[] = [
     operation: 'get',
     expected: 'PERMISSION_DENIED',
   },
+  {
+    name: 'Reject non-admin reading or updating raw kitchen ingredient inventory',
+    collection: 'ingredients/ing-soybeans',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    payload: { quantity: 0 },
+  },
+  {
+    name: 'Reject non-admin overwriting weekly Chef Special schedule in storeSettings',
+    collection: 'storeSettings/chefSpecial',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    payload: { settingKey: 'chefSpecial', enabled: false, scheduleMode: 'manual', activeIndex: 0 },
+  },
+  {
+    name: 'Reject listing storeSettings collection',
+    collection: 'storeSettings',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
 ];

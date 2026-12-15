@@ -30,6 +30,7 @@ import { ProductCard } from './components/ProductCard';
 import { CategoryDropdown } from './components/CategoryDropdown';
 import { BackToTopButton } from './components/BackToTopButton';
 import { ChefSpecialBanner } from './components/ChefSpecialBanner';
+import { WeatherPromoCard } from './components/WeatherPromoCard';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
 import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
@@ -98,6 +99,13 @@ function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartBounceKey, setCartBounceKey] = useState<number>(0);
+  const [cartPulseKey, setCartPulseKey] = useState<number>(0);
+  const [isCartPulsing, setIsCartPulsing] = useState<boolean>(false);
+  const [isScrolledDown, setIsScrolledDown] = useState<boolean>(false);
+  const isFirstCartRenderRef = useRef<boolean>(true);
+  const prevCartCountRef = useRef<number>(0);
+  const cartPulseTimerRef = useRef<number | null>(null);
   const [userOrders, setUserOrders] = useState<Order[]>([]);
   const [kitchenOrders, setKitchenOrders] = useState<Order[]>([]);
 
@@ -135,6 +143,7 @@ function App() {
 
   // Store Settings Modal state
   const [isStoreSettingsOpen, setIsStoreSettingsOpen] = useState(false);
+  const [storeSettingsInitialTab, setStoreSettingsInitialTab] = useState<'promptpay' | 'social' | 'audio' | 'special' | 'weather'>('promptpay');
 
   // In-app Order Status Toast Alert state
   const [orderToast, setOrderToast] = useState<OrderStatusToastNotification | null>(null);
@@ -213,6 +222,64 @@ function App() {
       setHeroImage(storedHero);
     }
   }, [fetchProducts]);
+
+  // Track scroll position for floating cart button & trigger spring bounce on cart updates
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolledDown(window.scrollY > 140);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const totalCartCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart]
+  );
+
+  const totalCartBaht = useMemo(
+    () =>
+      cart.reduce(
+        (sum, item) =>
+          sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity,
+        0
+      ),
+    [cart]
+  );
+
+  useEffect(() => {
+    if (isFirstCartRenderRef.current) {
+      isFirstCartRenderRef.current = false;
+      prevCartCountRef.current = totalCartCount;
+      return;
+    }
+    const prevCount = prevCartCountRef.current;
+    prevCartCountRef.current = totalCartCount;
+
+    if (totalCartCount > 0) {
+      setCartBounceKey((k) => k + 1);
+    }
+    if (totalCartCount > prevCount) {
+      setCartPulseKey((k) => k + 1);
+      setIsCartPulsing(true);
+      if (cartPulseTimerRef.current) {
+        window.clearTimeout(cartPulseTimerRef.current);
+      }
+      cartPulseTimerRef.current = window.setTimeout(() => {
+        setIsCartPulsing(false);
+        cartPulseTimerRef.current = null;
+      }, 1700);
+    }
+  }, [cart, totalCartCount]);
+
+  useEffect(() => {
+    return () => {
+      if (cartPulseTimerRef.current) {
+        window.clearTimeout(cartPulseTimerRef.current);
+      }
+    };
+  }, []);
 
   // Close mobile slide-out menu on Escape key
   useEffect(() => {
@@ -1005,14 +1072,17 @@ function App() {
             >
               <div className="relative">
                 <ShoppingBag className="w-4 h-4" />
-                {cart.length > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-white text-rose-600 text-[9px] font-black min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center shadow-xs">
-                    {cart.reduce((sum, item) => sum + item.quantity, 0)}
+                {totalCartCount > 0 && (
+                  <span
+                    key={`nav-badge-${cartBounceKey}`}
+                    className="animate-cart-spring absolute -top-2 -right-2 bg-white text-rose-600 text-[9px] font-black min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center shadow-xs tabular-nums"
+                  >
+                    {totalCartCount}
                   </span>
                 )}
               </div>
               <span className="hidden sm:inline">
-                ฿{cart.reduce((sum, item) => sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}
+                ฿{totalCartBaht}
               </span>
             </button>
 
@@ -1597,6 +1667,20 @@ function App() {
               </div>
             </section>
 
+            {/* LIVE CHIANG MAI WEATHER PROMO BANNER */}
+            <WeatherPromoCard
+              products={products}
+              lang={lang}
+              isSimple={isSimple}
+              variant="banner"
+              canEdit={Boolean(currentUser?.isAdmin)}
+              onOrderProduct={handleAddToCart}
+              onOpenWeatherSettings={() => {
+                setStoreSettingsInitialTab('weather');
+                setIsStoreSettingsOpen(true);
+              }}
+            />
+
             {/* 2B. QUICK REORDER SUGGESTION BADGE (Appears when customer has a recurring order pattern) */}
             {recurringQuickReorder && (
               <section
@@ -1814,6 +1898,20 @@ function App() {
               isSimple={isSimple}
               canEdit={Boolean(currentUser?.isAdmin)}
               onOrderSpecial={handleAddToCart}
+            />
+
+            {/* Live Chiang Mai Weather Promo Strip */}
+            <WeatherPromoCard
+              products={products}
+              lang={lang}
+              isSimple={isSimple}
+              variant="compact"
+              canEdit={Boolean(currentUser?.isAdmin)}
+              onOrderProduct={handleAddToCart}
+              onOpenWeatherSettings={() => {
+                setStoreSettingsInitialTab('weather');
+                setIsStoreSettingsOpen(true);
+              }}
             />
 
             {/* Simplified Live Search Input */}
@@ -2736,37 +2834,69 @@ function App() {
 
       </main>
 
-      {/* FLOATING CART BUTTON (DESKTOP lg+ OR EASY MODE ALL DEVICES) */}
-      {cart.length > 0 && (
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            setIsCartOpen(true);
-          }}
-          className={`fixed right-4 sm:right-6 z-40 items-center gap-3 bg-rose-500 hover:bg-rose-600 text-white rounded-full shadow-2xl transition-all hover:scale-105 active:scale-95 animate-fade-in cursor-pointer border-2 border-white/40 tabular-nums ${
-            isSimple
-              ? 'bottom-24 lg:bottom-6 flex px-5 py-4 text-base font-black'
-              : 'bottom-6 hidden lg:flex px-5 py-3.5 text-sm font-black'
-          }`}
-          title={lang === 'th' ? "ดูตะกร้าสินค้า" : "View Cart"}
-        >
-          <div className="relative">
-            <ShoppingBag className="w-5 h-5" />
-            <span className="absolute -top-2 -right-2 bg-white text-rose-500 text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-rose-500 shadow">
-              {cart.reduce((sum, item) => sum + item.quantity, 0)}
-            </span>
-          </div>
-          <span>
-            {isSimple
-              ? `${lang === 'th' ? 'ดูตะกร้า & สั่งซื้อ' : 'Checkout'} · ฿${cart.reduce((sum, item) => sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`
-              : `฿${cart.reduce((sum, item) => sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`}
-          </span>
-        </button>
-      )}
+      {/* FLOATING CART BUTTON (Appears across all devices when scrolling down or when items are in cart, with subtle pulse on item additions) */}
+      {(() => {
+        const showFloatingCart =
+          activeTab !== 'admin' &&
+          (isScrolledDown || totalCartCount > 0);
+        const visibleOnMobile = isScrolledDown || totalCartCount > 0;
+        if (!showFloatingCart) return null;
 
-      {/* FLOATING BACK TO TOP BUTTON */}
-      <BackToTopButton lang={lang} hasFloatingCart={cart.length > 0} isSimple={isSimple} />
+        return (
+          <>
+            <button
+              key="floating-cart-btn"
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setIsCartOpen(true);
+              }}
+              className={`fixed right-4 sm:right-6 z-40 items-center gap-3 bg-rose-500 hover:bg-rose-600 text-white rounded-full shadow-2xl transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer border-2 border-white/40 tabular-nums ${
+                isCartPulsing ? 'animate-floating-cart-pulse' : 'animate-floating-cart-pop'
+              } ${
+                visibleOnMobile ? 'flex' : 'hidden lg:flex'
+              } ${
+                isSimple
+                  ? 'bottom-24 lg:bottom-6 px-5 py-4 text-base font-black'
+                  : 'bottom-24 lg:bottom-6 px-4 sm:px-5 py-3 sm:py-3.5 text-sm font-black'
+              }`}
+              title={lang === 'th' ? "ดูตะกร้าสินค้า" : "View Cart"}
+              aria-label={lang === 'th' ? "ดูตะกร้าสินค้า" : "View Cart"}
+            >
+              {isCartPulsing && cartPulseKey > 0 && (
+                <span
+                  key={`pulse-ring-${cartPulseKey}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1.5 rounded-full border-2 border-rose-400/80 animate-floating-cart-ring"
+                />
+              )}
+              <div className="relative">
+                <ShoppingBag className="w-5 h-5" />
+                {totalCartCount > 0 && (
+                  <span
+                    key={`float-badge-${cartBounceKey}`}
+                    className="animate-cart-spring absolute -top-2.5 -right-2.5 bg-white text-rose-600 text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center border-2 border-rose-500 shadow tabular-nums"
+                  >
+                    {totalCartCount}
+                  </span>
+                )}
+              </div>
+              <span className="whitespace-nowrap">
+                {totalCartCount > 0
+                  ? isSimple
+                    ? `${lang === 'th' ? 'ดูตะกร้า & สั่งซื้อ' : 'Checkout'} · ฿${totalCartBaht}`
+                    : `${lang === 'th' ? 'ตะกร้า' : 'Cart'} · ฿${totalCartBaht}`
+                  : lang === 'th'
+                  ? 'ตะกร้า (0)'
+                  : 'Cart (0)'}
+              </span>
+            </button>
+
+            {/* FLOATING BACK TO TOP BUTTON */}
+            <BackToTopButton lang={lang} hasFloatingCart={visibleOnMobile || totalCartCount > 0} isSimple={isSimple} />
+          </>
+        );
+      })()}
 
       {/* ONE-HANDED LIQUID GLASS BOTTOM PRIMARY NAVIGATION DOCK (< lg) */}
       <nav
@@ -2934,11 +3064,15 @@ function App() {
         lang={lang}
       />
 
-      {/* STORE SETTINGS MODAL (PromptPay & Social Media Settings) */}
+      {/* STORE SETTINGS MODAL (PromptPay, Social Media & Weather Promo Settings) */}
       <StoreSettingsModal
         isOpen={isStoreSettingsOpen}
-        onClose={() => setIsStoreSettingsOpen(false)}
+        onClose={() => {
+          setIsStoreSettingsOpen(false);
+          setStoreSettingsInitialTab('promptpay');
+        }}
         lang={lang}
+        initialSubTab={storeSettingsInitialTab}
       />
 
     </div>

@@ -83,3 +83,24 @@ export interface UserProfile {
   loyaltyPoints?: number;
 }
 
+export type IngredientCategory =
+  | 'beans_milk'
+  | 'flour_oil'
+  | 'sweetener_herb'
+  | 'toppings'
+  | 'packaging';
+
+export interface IngredientItem {
+  id: string;
+  nameTh: string;
+  nameEn: string;
+  category: IngredientCategory;
+  quantity: number;
+  unitTh: string;
+  unitEn: string;
+  minThreshold: number;
+  targetCapacity: number;
+  linkedCategories: Category[];
+  updatedAt: string;
+}
+

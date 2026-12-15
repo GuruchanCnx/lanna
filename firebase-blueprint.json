@@ -57,6 +57,40 @@
         "email": { "type": "string", "format": "email", "maxLength": 160 }
       },
       "required": ["uid", "email"]
+    },
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Kitchen raw ingredient stock item with minimum refill threshold and capacity target",
+      "type": "object",
+      "properties": {
+        "nameTh": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["beans_milk", "flour_oil", "sweetener_herb", "toppings", "packaging"] },
+        "quantity": { "type": "number" },
+        "unitTh": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "unitEn": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "minThreshold": { "type": "number" },
+        "targetCapacity": { "type": "number" },
+        "linkedCategories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameTh", "nameEn", "category", "quantity", "unitTh", "unitEn", "minThreshold", "targetCapacity", "linkedCategories", "updatedAt"]
+    },
+    "StoreSetting": {
+      "title": "StoreSetting",
+      "description": "Public storefront configuration and weekly recurring Chef's Daily Special schedule",
+      "type": "object",
+      "properties": {
+        "settingKey": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "enabled": { "type": "boolean" },
+        "scheduleMode": { "type": "string", "enum": ["weekly", "manual"] },
+        "activeIndex": { "type": "number" },
+        "items": { "type": "array" },
+        "storeNameTh": { "type": "string", "maxLength": 160 },
+        "storeNameEn": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["settingKey", "enabled", "scheduleMode", "activeIndex", "updatedAt"]
     }
   },
   "firestore": {
@@ -75,6 +109,14 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminMarker" },
       "description": "Server-managed or bootstrapped admin role markers."
+    },
+    "/ingredients/{ingredientId}": {
+      "schema": { "$ref": "#/entities/Ingredient" },
+      "description": "Admin-managed raw ingredient inventory levels and refill alert thresholds."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSetting" },
+      "description": "Storefront public settings including recurring weekly Chef's Daily Special schedule; writable only by verified admins."
     }
   }
 }

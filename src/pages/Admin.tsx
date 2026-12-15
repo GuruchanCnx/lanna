@@ -2,11 +2,11 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Database, RefreshCw, Layers, Terminal, LayoutGrid, Plus, Edit2, Trash2, 
   ShieldAlert, CheckCircle, Play, AlertCircle, Trash, Code,
-  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp, ChefHat, Calculator
+  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp, ChefHat, Calculator, Calendar, FlaskConical
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { db } from '../lib/firebaseMock';
-import { Product, Category, UserProfile, Order } from '../lib/types';
+import { Product, Category, UserProfile, Order, IngredientItem } from '../lib/types';
 import { ImageUploader } from '../components/ImageUploader';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { StoreSettingsModal } from '../components/StoreSettingsModal';
@@ -17,6 +17,9 @@ import { InventoryMenuInfographics } from '../components/InventoryMenuInfographi
 import { InventoryInsightD3 } from '../components/InventoryInsightD3';
 import { KitchenDisplaySystem } from '../components/KitchenDisplaySystem';
 import { AdminPosDialPad } from '../components/AdminPosDialPad';
+import { IngredientInventoryManager } from '../components/IngredientInventoryManager';
+import { ChefSpecialScheduleAdmin } from '../components/ChefSpecialScheduleAdmin';
+import { AdminPeakHoursCard } from '../components/AdminPeakHoursCard';
 
 interface AdminProps {
   lang: Language;
@@ -27,11 +30,12 @@ interface AdminProps {
 
 export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest, onRefreshProducts }) => {
   const t = translations[lang];
-  const [activeTab, setActiveTab] = useState<'inventory' | 'pos' | 'insight' | 'kds' | 'orders' | 'migration'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'ingredients' | 'specials' | 'pos' | 'insight' | 'kds' | 'orders' | 'migration'>('inventory');
   
   // Inventory & Stock State
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ingredients, setIngredients] = useState<IngredientItem[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('all');
@@ -70,9 +74,15 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     setOrders(data);
   }, []);
 
+  const fetchIngredients = useCallback(async () => {
+    const data = await db.collection('ingredients').get() as IngredientItem[];
+    setIngredients(data);
+  }, []);
+
   useEffect(() => {
     fetchProducts();
     fetchOrders();
+    fetchIngredients();
     setMigrated(db.isDatabaseMigrated());
     setMigrationLogs(db.getMigrationLogs());
     setFirestoreLogs(db.getFirestoreLogs());
@@ -84,6 +94,9 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
       }
       if (!detail || detail.collection === 'orders') {
         fetchOrders();
+      }
+      if (!detail || detail.collection === 'ingredients') {
+        fetchIngredients();
       }
       setFirestoreLogs(db.getFirestoreLogs());
     };
@@ -99,7 +112,15 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
       clearInterval(interval);
       window.removeEventListener('fs-data-updated', handleDataUpdated);
     };
-  }, [fetchProducts, fetchOrders]);
+  }, [fetchProducts, fetchOrders, fetchIngredients]);
+
+  useEffect(() => {
+    if (currentUser?.isAdmin) {
+      fetchProducts();
+      fetchOrders();
+      fetchIngredients();
+    }
+  }, [currentUser?.uid, currentUser?.isAdmin, fetchProducts, fetchOrders, fetchIngredients]);
 
   // Close delete confirmation modal on Escape key
   useEffect(() => {
@@ -111,11 +132,14 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [deletingId]);
 
-  const selectAdminTab = (tab: 'inventory' | 'pos' | 'insight' | 'kds' | 'orders' | 'migration') => {
+  const selectAdminTab = (tab: 'inventory' | 'ingredients' | 'specials' | 'pos' | 'insight' | 'kds' | 'orders' | 'migration') => {
     triggerHaptic('light');
     setActiveTab(tab);
     if (tab === 'orders' || tab === 'kds' || tab === 'pos') {
       fetchOrders();
+    }
+    if (tab === 'ingredients') {
+      fetchIngredients();
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
@@ -432,6 +456,35 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             </button>
             <button
               type="button"
+              onClick={() => selectAdminTab('ingredients')}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'ingredients'
+                  ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <FlaskConical className="w-4 h-4 text-rose-500" />
+              <span>{lang === 'th' ? 'คลังวัตถุดิบ' : 'Ingredients'}</span>
+              {ingredients.filter((i) => i.quantity <= i.minThreshold).length > 0 && (
+                <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-rose-500 text-white tabular-nums">
+                  {ingredients.filter((i) => i.quantity <= i.minThreshold).length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => selectAdminTab('specials')}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'specials'
+                  ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <Calendar className="w-4 h-4 text-amber-500" />
+              <span>{lang === 'th' ? 'เมนูพิเศษรายวัน' : 'Weekly Specials'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => selectAdminTab('pos')}
               className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'pos'
@@ -565,6 +618,13 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
               </div>
             </div>
           </div>
+
+          {/* Today's Peak Ordering Hours (D3.js + Firestore Timestamps) */}
+          <AdminPeakHoursCard
+            orders={orders}
+            lang={lang}
+            onOpenOrdersTab={() => selectAdminTab('orders')}
+          />
 
           {/* Quick-Reading Inventory & Menu Management Reports with Infographics */}
           <InventoryMenuInfographics
@@ -1013,14 +1073,31 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
         </div>
       )}
 
+      {/* INGREDIENTS STOCK & REFILL ALARM TAB */}
+      {activeTab === 'ingredients' && (
+        <IngredientInventoryManager lang={lang} />
+      )}
+
+      {/* CHEF'S DAILY SPECIAL RECURRING WEEKLY SCHEDULE TAB */}
+      {activeTab === 'specials' && (
+        <ChefSpecialScheduleAdmin lang={lang} />
+      )}
+
       {/* INVENTORY INSIGHT D3.JS TAB */}
       {activeTab === 'insight' && (
-        <InventoryInsightD3
-          products={products}
-          orders={orders}
-          lang={lang}
-          onRestockSkus={handleRestockIngredientSkus}
-        />
+        <div className="space-y-6">
+          <AdminPeakHoursCard
+            orders={orders}
+            lang={lang}
+            onOpenOrdersTab={() => selectAdminTab('orders')}
+          />
+          <InventoryInsightD3
+            products={products}
+            orders={orders}
+            lang={lang}
+            onRestockSkus={handleRestockIngredientSkus}
+          />
+        </div>
       )}
 
       {/* WALK-IN POS DIAL PAD TAB */}

@@ -89,6 +89,37 @@ service cloud.firestore {
         (!('specialInstructions' in data) || (data.specialInstructions is string && data.specialInstructions.size() <= 300));
     }
 
+    // Validation helper: Ingredient Inventory
+    function isValidIngredient(data) {
+      return data.keys().hasAll(['nameTh', 'nameEn', 'category', 'quantity', 'unitTh', 'unitEn', 'minThreshold', 'targetCapacity', 'linkedCategories', 'updatedAt']) &&
+        data.keys().hasOnly(['nameTh', 'nameEn', 'category', 'quantity', 'unitTh', 'unitEn', 'minThreshold', 'targetCapacity', 'linkedCategories', 'updatedAt']) &&
+        data.nameTh is string && data.nameTh.size() >= 1 && data.nameTh.size() <= 120 &&
+        data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120 &&
+        data.category in ['beans_milk', 'flour_oil', 'sweetener_herb', 'toppings', 'packaging'] &&
+        data.quantity is number && data.quantity >= 0 && data.quantity <= 100000 &&
+        data.unitTh is string && data.unitTh.size() >= 1 && data.unitTh.size() <= 32 &&
+        data.unitEn is string && data.unitEn.size() >= 1 && data.unitEn.size() <= 32 &&
+        data.minThreshold is number && data.minThreshold >= 0 && data.minThreshold <= 100000 &&
+        data.targetCapacity is number && data.targetCapacity >= 1 && data.targetCapacity <= 100000 &&
+        data.linkedCategories is list && data.linkedCategories.size() >= 1 && data.linkedCategories.size() <= 12 &&
+        data.linkedCategories[0] is string && data.linkedCategories[0].size() <= 40 &&
+        data.updatedAt == request.time;
+    }
+
+    // Validation helper: Public Store Settings & Weekly Chef Special Schedule
+    function isValidStoreSetting(data) {
+      return data.keys().hasAll(['settingKey', 'enabled', 'scheduleMode', 'activeIndex', 'updatedAt']) &&
+        data.keys().hasOnly(['settingKey', 'enabled', 'scheduleMode', 'activeIndex', 'items', 'storeNameTh', 'storeNameEn', 'updatedAt']) &&
+        data.settingKey is string && data.settingKey.size() >= 1 && data.settingKey.size() <= 64 &&
+        data.enabled is bool &&
+        data.scheduleMode in ['weekly', 'manual'] &&
+        data.activeIndex is number && data.activeIndex >= 0 && data.activeIndex <= 30 &&
+        (!('items' in data) || (data.items is list && data.items.size() <= 14 && (data.items.size() == 0 || data.items[0] is map))) &&
+        (!('storeNameTh' in data) || (data.storeNameTh is string && data.storeNameTh.size() <= 160)) &&
+        (!('storeNameEn' in data) || (data.storeNameEn is string && data.storeNameEn.size() <= 160)) &&
+        data.updatedAt == request.time;
+    }
+
     // Storefront Product Catalog
     match /products/{productId} {
       allow get: if isValidId(productId);
@@ -139,6 +170,24 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['token', 'enabled', 'platform', 'updatedAt']) &&
         (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
       allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Kitchen Raw Ingredients Inventory (admin-only operational tracking & refill alerts)
+    match /ingredients/{ingredientId} {
+      allow get: if isValidId(ingredientId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(ingredientId) && isValidIngredient(incoming());
+      allow update: if isAdmin() && isValidId(ingredientId) && isValidIngredient(incoming());
+      allow delete: if isAdmin() && isValidId(ingredientId);
+    }
+
+    // Store Settings & Recurring Weekly Chef's Daily Special Schedule
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && isValidStoreSetting(incoming());
+      allow update: if isAdmin() && isValidId(settingId) && isValidStoreSetting(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
     }
 
     // Admin Role Markers (Bootstrapped admin readable, never client self-promoted)

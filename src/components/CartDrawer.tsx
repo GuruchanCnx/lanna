@@ -22,6 +22,10 @@ import {
   formatSelectedToppings,
   getCartItemUnitPrice,
 } from '../lib/toppings';
+import {
+  isWeatherPromoClaimed,
+  setWeatherPromoClaimed,
+} from '../lib/weatherPromo';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -68,6 +72,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [inlineQrUrl, setInlineQrUrl] = useState<string>('');
   const [storeSettings, setStoreSettings] = useState(() => getStoreSettings());
+  const [weatherPromoActive, setWeatherPromoActive] = useState(() => isWeatherPromoClaimed());
   const timeoutsRef = useRef<number[]>([]);
 
   const clearScheduledTimeouts = () => {
@@ -130,7 +135,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     0
   );
   const vesselDiscount = bringVessel ? beverageCount * 2 : 0;
-  const total = Math.max(0, subtotal - vesselDiscount);
+  const rawWeatherBaht =
+    storeSettings.weatherPromo?.enabled && weatherPromoActive && subtotal > 0
+      ? Math.max(0, Number(storeSettings.weatherPromo.discountBaht || 0))
+      : 0;
+  const weatherDiscount = Math.min(Math.max(0, subtotal - vesselDiscount), rawWeatherBaht);
+  const total = Math.max(0, subtotal - vesselDiscount - weatherDiscount);
 
   const kitchenStatus = useMemo(
     () =>
@@ -152,11 +162,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     [userOrders, total, products, cart]
   );
 
-  // Keep PromptPay & fulfillment settings synced
+  // Keep PromptPay, Weather Promo & fulfillment settings synced
   useEffect(() => {
-    const sync = () => setStoreSettings(getStoreSettings());
-    window.addEventListener('store-settings-updated', sync);
-    return () => window.removeEventListener('store-settings-updated', sync);
+    const syncSettings = () => setStoreSettings(getStoreSettings());
+    const syncWeatherClaim = () => setWeatherPromoActive(isWeatherPromoClaimed());
+    window.addEventListener('store-settings-updated', syncSettings);
+    window.addEventListener('weather-promo-updated', syncWeatherClaim);
+    return () => {
+      window.removeEventListener('store-settings-updated', syncSettings);
+      window.removeEventListener('weather-promo-updated', syncWeatherClaim);
+    };
   }, []);
 
   // Generate live scannable PromptPay QR code encoding exact order total
@@ -220,7 +235,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         options: item.options,
       })),
       subtotal,
-      discount: vesselDiscount,
+      discount: vesselDiscount + weatherDiscount,
       total,
       paymentMethod,
       paymentSlip: receipt || undefined,
@@ -259,6 +274,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       triggerHaptic('success');
       onClearCart();
       setBringVessel(false);
+      setWeatherPromoClaimed(false);
+      setWeatherPromoActive(false);
       setSpecialInstructions('');
       setFormReceipt('');
       setCountdown(180);
@@ -716,14 +733,43 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <span>฿{subtotal}</span>
                   </div>
                   {bringVessel && beverageCount > 0 && (
-                    <div className="flex justify-between text-xs text-emerald-500 font-bold">
+                    <div className="flex justify-between text-xs text-emerald-500 font-bold tabular-nums">
                       <span>{t.vesselDiscountApplied} ({beverageCount} {lang === 'th' ? "แก้ว" : "vessels"})</span>
                       <span>-฿{vesselDiscount}</span>
                     </div>
                   )}
+                  {storeSettings.weatherPromo?.enabled && (storeSettings.weatherPromo.discountBaht || 0) > 0 && (
+                    <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          const next = !weatherPromoActive;
+                          setWeatherPromoClaimed(next);
+                          setWeatherPromoActive(next);
+                        }}
+                        className={`text-left cursor-pointer hover:underline ${
+                          weatherPromoActive
+                            ? 'text-sky-600 dark:text-sky-400'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      >
+                        {weatherPromoActive
+                          ? lang === 'th'
+                            ? 'ส่วนลดโปรสภาพอากาศเชียงใหม่ (แตะเพื่อยกเลิก)'
+                            : 'Chiang Mai Weather Promo (tap to remove)'
+                          : lang === 'th'
+                          ? `+ กดใช้โปรสภาพอากาศ (-฿${storeSettings.weatherPromo.discountBaht})`
+                          : `+ Apply Weather Promo (-฿${storeSettings.weatherPromo.discountBaht})`}
+                      </button>
+                      <span className={weatherDiscount > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}>
+                        {weatherDiscount > 0 ? `-฿${weatherDiscount}` : '฿0'}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-end border-t border-slate-100 dark:border-slate-800/80 pt-2">
                     <span className={`font-black text-slate-800 dark:text-white ${isSimple ? 'text-lg' : 'text-sm'}`}>{t.cartTotal}</span>
-                    <span className={`font-black text-rose-500 ${isSimple ? 'text-2xl' : 'text-xl'}`}>฿{total}</span>
+                    <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-2xl' : 'text-xl'}`}>฿{total}</span>
                   </div>
                 </div>
 

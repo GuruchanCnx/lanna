@@ -1,4 +1,4 @@
-import { Product, Order, UserProfile } from './types';
+import { Product, Order, UserProfile, IngredientItem, Category } from './types';
 import patongkoImg from '../assets/images/patongko_crispy_1792924696894.jpg';
 import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
 import freshmilkImg from '../assets/images/freshmilk_cup_1792924697554.jpg';
@@ -797,10 +797,118 @@ export interface StockConflict {
   available: number;
 }
 
+const INITIAL_INGREDIENTS: IngredientItem[] = [
+  {
+    id: 'ing-soybeans',
+    nameTh: 'ถั่วเหลืองดอย Non-GMO',
+    nameEn: 'Highlands Non-GMO Soybeans',
+    category: 'beans_milk',
+    quantity: 28,
+    unitTh: 'กก.',
+    unitEn: 'kg',
+    minThreshold: 10,
+    targetCapacity: 50,
+    linkedCategories: ['soymilk', 'ginger', 'beverages'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-flour-yeast',
+    nameTh: 'แป้งสาลี & เชื้อหมักปาท่องโก๋',
+    nameEn: 'Artisan Pa Thong Ko Flour & Yeast',
+    category: 'flour_oil',
+    quantity: 22,
+    unitTh: 'กก.',
+    unitEn: 'kg',
+    minThreshold: 8,
+    targetCapacity: 40,
+    linkedCategories: ['snacks', 'donuts', 'toast'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-rice-bran-oil',
+    nameTh: 'น้ำมันรำข้าวบริสุทธิ์ 100%',
+    nameEn: '100% Rice Bran Frying Oil',
+    category: 'flour_oil',
+    quantity: 9,
+    unitTh: 'ลิตร',
+    unitEn: 'L',
+    minThreshold: 10,
+    targetCapacity: 35,
+    linkedCategories: ['snacks', 'donuts'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-fresh-milk',
+    nameTh: 'นมโคสดพาสเจอร์ไรส์เชียงใหม่',
+    nameEn: 'Chiang Mai Fresh Dairy Milk',
+    category: 'beans_milk',
+    quantity: 18,
+    unitTh: 'ลิตร',
+    unitEn: 'L',
+    minThreshold: 8,
+    targetCapacity: 30,
+    linkedCategories: ['milk', 'drinks', 'toast'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-pandan-sugar',
+    nameTh: 'ใบเตยหอม & น้ำตาลมะพร้าว',
+    nameEn: 'Fresh Pandan & Coconut Sugar',
+    category: 'sweetener_herb',
+    quantity: 14,
+    unitTh: 'กก.',
+    unitEn: 'kg',
+    minThreshold: 6,
+    targetCapacity: 25,
+    linkedCategories: ['sauces', 'desserts', 'soymilk'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-ginger-sesame',
+    nameTh: 'ขิงแก่ & งาดำคั่วบดสด',
+    nameEn: 'Aged Ginger & Roasted Black Sesame',
+    category: 'sweetener_herb',
+    quantity: 11,
+    unitTh: 'กก.',
+    unitEn: 'kg',
+    minThreshold: 5,
+    targetCapacity: 20,
+    linkedCategories: ['ginger', 'soymilk'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-boba-toppings',
+    nameTh: 'ไข่มุก เม็ดแมงลัก & ถั่วแดงเครื่องเคียง',
+    nameEn: 'Boba Pearls, Basil Seeds & Red Bean Toppings',
+    category: 'toppings',
+    quantity: 3,
+    unitTh: 'กก.',
+    unitEn: 'kg',
+    minThreshold: 4,
+    targetCapacity: 15,
+    linkedCategories: ['toppings', 'soymilk', 'milk', 'drinks'],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'ing-eco-cups',
+    nameTh: 'แก้วรักษ์โลก & ถุงกระดาษหูหิ้ว',
+    nameEn: 'Eco Bio-Cups & Kraft Takeaway Bags',
+    category: 'packaging',
+    quantity: 160,
+    unitTh: 'ใบ',
+    unitEn: 'pcs',
+    minThreshold: 50,
+    targetCapacity: 300,
+    linkedCategories: ['soymilk', 'milk', 'drinks', 'ginger', 'snacks', 'toast', 'fruit'],
+    updatedAt: new Date().toISOString(),
+  },
+];
+
 // Initialize LocalStorage Database Simulator
 class FirebaseFirestoreSimulator {
   private products: Product[] = [];
   private orders: Order[] = [];
+  private ingredients: IngredientItem[] = [];
   private currentUser: UserProfile | null = null;
   private isMigrated: boolean = false;
   private migrationLogs: string[] = [];
@@ -880,6 +988,20 @@ class FirebaseFirestoreSimulator {
     const storedOrders = localStorage.getItem('fs_orders');
     this.orders = storedOrders ? JSON.parse(storedOrders) : [];
 
+    try {
+      const storedIngredients = localStorage.getItem('fs_ingredients');
+      if (storedIngredients) {
+        const parsedIng = JSON.parse(storedIngredients) as IngredientItem[];
+        this.ingredients = Array.isArray(parsedIng) && parsedIng.length > 0 ? parsedIng : INITIAL_INGREDIENTS;
+      } else {
+        this.ingredients = INITIAL_INGREDIENTS;
+        this.saveIngredients();
+      }
+    } catch {
+      this.ingredients = INITIAL_INGREDIENTS;
+      this.saveIngredients();
+    }
+
     const storedUser = localStorage.getItem('fs_current_user');
     this.currentUser = storedUser ? JSON.parse(storedUser) : null;
 
@@ -945,6 +1067,13 @@ class FirebaseFirestoreSimulator {
 
   private saveOrders() {
     this.safeStorageSet('fs_orders', JSON.stringify(this.orders));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('fs-data-updated', { detail: { collection: 'orders' } }));
+    }
+  }
+
+  private saveIngredients() {
+    this.safeStorageSet('fs_ingredients', JSON.stringify(this.ingredients));
   }
 
   private saveUser() {
@@ -980,7 +1109,7 @@ class FirebaseFirestoreSimulator {
     }
   }
 
-  private notifyCollection(collection: 'products' | 'orders') {
+  private notifyCollection(collection: 'products' | 'orders' | 'ingredients') {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('fs-data-updated', { detail: { collection } }));
     }
@@ -994,10 +1123,14 @@ class FirebaseFirestoreSimulator {
         self.logFirestoreOp(`getDocs(collection(db, "${name}"))`, `const querySnapshot = await getDocs(collection(db, "${name}"));`);
         if (name === 'products') return self.products;
         if (name === 'orders') return self.orders;
+        if (name === 'ingredients') return self.ingredients;
         return [];
       },
       add: async (data: any) => {
-        const id = Math.random().toString(36).substring(2, 9);
+        const id =
+          name === 'ingredients'
+            ? `ing-${Date.now().toString(36)}`
+            : Math.random().toString(36).substring(2, 9);
         const newItem = { id, ...data };
         const cleanForLog = self.sanitizeDataForLog(data);
         self.logFirestoreOp(
@@ -1012,6 +1145,10 @@ class FirebaseFirestoreSimulator {
           self.orders.unshift(newItem);
           self.saveOrders();
           self.notifyCollection('orders');
+        } else if (name === 'ingredients') {
+          self.ingredients.push(newItem as IngredientItem);
+          self.saveIngredients();
+          self.notifyCollection('ingredients');
         }
         return newItem;
       },
@@ -1041,6 +1178,15 @@ class FirebaseFirestoreSimulator {
               }
               self.saveOrders();
               self.notifyCollection('orders');
+            } else if (name === 'ingredients') {
+              const idx = self.ingredients.findIndex(i => i.id === docId);
+              if (idx !== -1) {
+                self.ingredients[idx] = { ...self.ingredients[idx], ...data, updatedAt: new Date().toISOString() };
+              } else {
+                self.ingredients.push({ id: docId, ...data, updatedAt: new Date().toISOString() } as IngredientItem);
+              }
+              self.saveIngredients();
+              self.notifyCollection('ingredients');
             }
             return { success: true };
           },
@@ -1057,6 +1203,10 @@ class FirebaseFirestoreSimulator {
               self.orders = self.orders.filter(o => o.id !== docId);
               self.saveOrders();
               self.notifyCollection('orders');
+            } else if (name === 'ingredients') {
+              self.ingredients = self.ingredients.filter(i => i.id !== docId);
+              self.saveIngredients();
+              self.notifyCollection('ingredients');
             }
             return { success: true };
           }
@@ -1119,12 +1269,95 @@ class FirebaseFirestoreSimulator {
     this.saveProducts();
     this.notifyCollection('products');
 
+    // Also deduct proportional raw ingredient inventory per ordered category
+    const categoryUsage = new Map<Category, number>();
+    items.forEach((item) => {
+      const prod = this.products.find((p) => p.id === item.productId);
+      const cat: Category = prod?.category || (item.productId.startsWith('special-') ? 'soymilk' : 'snacks');
+      categoryUsage.set(cat, (categoryUsage.get(cat) || 0) + item.quantity);
+    });
+
+    if (categoryUsage.size > 0 && this.ingredients.length > 0) {
+      let ingChanged = false;
+      this.ingredients = this.ingredients.map((ing) => {
+        let matchedQty = 0;
+        ing.linkedCategories.forEach((cat) => {
+          matchedQty += categoryUsage.get(cat) || 0;
+        });
+        if (matchedQty <= 0) return ing;
+        ingChanged = true;
+        // Packaging decrements 1 pc per unit; bulk ingredients decrement ~0.12 kg/L per unit (rounded to 1 decimal)
+        const rate = ing.category === 'packaging' ? 1 : 0.15;
+        const nextQty = Math.max(0, Number((ing.quantity - matchedQty * rate).toFixed(1)));
+        return { ...ing, quantity: nextQty, updatedAt: new Date().toISOString() };
+      });
+      if (ingChanged) {
+        this.saveIngredients();
+        this.notifyCollection('ingredients');
+      }
+    }
+
     this.logFirestoreOp(
       `runTransaction(stockDeduction, ${deductions.size} SKUs)`,
       `await runTransaction(db, async (tx) => { /* decremented ${deductions.size} product docs */ });`
     );
 
     return { ok: true, conflicts: [] };
+  }
+
+  public async restockIngredient(
+    ingredientId: string,
+    amount: number,
+    mode: 'delta' | 'set' = 'delta'
+  ): Promise<IngredientItem | null> {
+    const idx = this.ingredients.findIndex((i) => i.id === ingredientId);
+    if (idx === -1) return null;
+
+    const currentQty = this.ingredients[idx].quantity;
+    const rawNext = mode === 'set' ? amount : currentQty + amount;
+    const nextQty = Math.max(0, Number(rawNext.toFixed(1)));
+
+    this.ingredients[idx] = {
+      ...this.ingredients[idx],
+      quantity: nextQty,
+      updatedAt: new Date().toISOString(),
+    };
+    this.saveIngredients();
+    this.notifyCollection('ingredients');
+
+    this.logFirestoreOp(
+      `updateDoc(doc(db, "ingredients", "${ingredientId}"), { quantity: ${nextQty} })`,
+      `await updateDoc(doc(db, "ingredients", "${ingredientId}"), { quantity: ${nextQty} });`
+    );
+
+    return this.ingredients[idx];
+  }
+
+  public async refillAllLowIngredients(): Promise<number> {
+    let refilledCount = 0;
+    const nowIso = new Date().toISOString();
+    this.ingredients = this.ingredients.map((ing) => {
+      if (ing.quantity <= ing.minThreshold) {
+        refilledCount += 1;
+        return {
+          ...ing,
+          quantity: Math.max(ing.targetCapacity, ing.quantity),
+          updatedAt: nowIso,
+        };
+      }
+      return ing;
+    });
+
+    if (refilledCount > 0) {
+      this.saveIngredients();
+      this.notifyCollection('ingredients');
+      this.logFirestoreOp(
+        `writeBatch(refillLowIngredients: ${refilledCount} items)`,
+        `await batch.commit(); // Refilled ${refilledCount} ingredients to target capacity`
+      );
+    }
+
+    return refilledCount;
   }
 
   public async restockProduct(
@@ -1486,6 +1719,146 @@ class FirebaseFirestoreSimulator {
         createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 2).toISOString(),
       },
     ];
+
+    const todayStr = now.toDateString();
+    const hasTodayOrder = this.orders.some(
+      (o) => new Date(o.createdAt).toDateString() === todayStr
+    );
+
+    if (!hasTodayOrder) {
+      const makeTodayTime = (targetHour: number, targetMin: number) => {
+        const candidate = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+          targetHour,
+          targetMin,
+          0
+        );
+        if (candidate.getTime() > now.getTime()) {
+          return new Date(Math.max(
+            new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 5).getTime(),
+            now.getTime() - (targetHour * 7 + targetMin) * 60000
+          )).toISOString();
+        }
+        return candidate.toISOString();
+      };
+
+      sampleOrders.push(
+        {
+          id: `${user.uid.slice(0, 4)}-today-1`,
+          userId: user.uid,
+          userEmail: 'walkin.wualai@local.th',
+          items: [
+            {
+              productId: 'soymilk-1',
+              nameTh: 'น้ำเต้าหู้ธรรมดา',
+              nameEn: 'Plain Soymilk',
+              price: 10,
+              quantity: 2,
+              vesselDiscount: false,
+              options: { temperature: 'hot', toppings: 'none' },
+            },
+            {
+              productId: 'snack-1',
+              nameTh: 'ปาท่องโก๋',
+              nameEn: 'Chinese Doughnut (Pa Thong Ko)',
+              price: 5,
+              quantity: 4,
+              vesselDiscount: false,
+            },
+          ],
+          subtotal: 40,
+          discount: 0,
+          total: 40,
+          paymentMethod: 'cash',
+          status: 'completed',
+          createdAt: makeTodayTime(7, 15),
+        },
+        {
+          id: `${user.uid.slice(0, 4)}-today-2`,
+          userId: user.uid,
+          userEmail: 'morning.local@chiangmai.th',
+          items: [
+            {
+              productId: 'soymilk-2',
+              nameTh: 'เต้าหู้ทรงเครื่อง',
+              nameEn: 'Soymilk with Grains',
+              price: 20,
+              quantity: 3,
+              vesselDiscount: true,
+              options: { temperature: 'hot', toppings: 'with' },
+            },
+            {
+              productId: 'snack-2',
+              nameTh: 'ขนมปังสังขยา',
+              nameEn: 'Custard Bread Set',
+              price: 30,
+              quantity: 1,
+              vesselDiscount: false,
+            },
+          ],
+          subtotal: 90,
+          discount: 6,
+          total: 84,
+          paymentMethod: 'promptpay',
+          status: 'completed',
+          createdAt: makeTodayTime(8, 12),
+        },
+        {
+          id: `${user.uid.slice(0, 4)}-today-3`,
+          userId: user.uid,
+          userEmail: user.email,
+          items: [
+            {
+              productId: 'soymilk-4',
+              nameTh: 'เต้าหู้งาดำ',
+              nameEn: 'Black Sesame Soymilk',
+              price: 20,
+              quantity: 2,
+              vesselDiscount: false,
+              options: { temperature: 'hot', toppings: 'with' },
+            },
+            {
+              productId: 'ginger-3',
+              nameTh: 'เต้าฮวยน้ำขิง',
+              nameEn: 'Tofu Pudding in Ginger Syrup',
+              price: 15,
+              quantity: 2,
+              vesselDiscount: false,
+            },
+          ],
+          subtotal: 70,
+          discount: 0,
+          total: 70,
+          paymentMethod: 'promptpay',
+          status: 'completed',
+          createdAt: makeTodayTime(8, 42),
+        },
+        {
+          id: `${user.uid.slice(0, 4)}-today-4`,
+          userId: user.uid,
+          userEmail: 'cyclist.haiya@gmail.com',
+          items: [
+            {
+              productId: 'milk-8',
+              nameTh: 'นมสดชาเย็น',
+              nameEn: 'Thai Tea Fresh Milk',
+              price: 25,
+              quantity: 2,
+              vesselDiscount: true,
+              options: { temperature: 'cold', toppings: 'none' },
+            },
+          ],
+          subtotal: 50,
+          discount: 4,
+          total: 46,
+          paymentMethod: 'promptpay',
+          status: 'ready',
+          createdAt: makeTodayTime(9, 18),
+        }
+      );
+    }
 
     this.orders = [...sampleOrders.reverse(), ...this.orders];
     this.saveOrders();

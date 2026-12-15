@@ -35,6 +35,16 @@ export interface FulfillmentSettings {
   averageWaitMinutes: number; // Configured average store fulfillment duration (e.g., 15 minutes)
 }
 
+export type WeatherPromoCondition = 'auto' | 'cool' | 'sunny' | 'rainy' | 'mild';
+
+export interface WeatherPromoSettings {
+  enabled: boolean;
+  overrideCondition: WeatherPromoCondition;
+  discountBaht: number;
+  customNoteTh?: string;
+  customNoteEn?: string;
+}
+
 export interface ChefSpecialItem {
   id: string;
   badgeTh: string;
@@ -49,14 +59,32 @@ export interface ChefSpecialItem {
   tag: 'soymilk' | 'patongko';
   availableUntilTh: string;
   availableUntilEn: string;
+  daysOfWeek?: number[]; // 0 = Sun ... 6 = Sat
 }
 
 export interface ChefSpecialConfig {
   isVisible: boolean;
+  scheduleMode: 'weekly' | 'manual';
   activeIndex: number;
   updatedAt: string;
   items: ChefSpecialItem[];
 }
+
+export const WEEKDAYS_META: {
+  day: number;
+  shortTh: string;
+  shortEn: string;
+  fullTh: string;
+  fullEn: string;
+}[] = [
+  { day: 1, shortTh: 'จ.', shortEn: 'Mon', fullTh: 'วันจันทร์', fullEn: 'Monday' },
+  { day: 2, shortTh: 'อ.', shortEn: 'Tue', fullTh: 'วันอังคาร', fullEn: 'Tuesday' },
+  { day: 3, shortTh: 'พ.', shortEn: 'Wed', fullTh: 'วันพุธ', fullEn: 'Wednesday' },
+  { day: 4, shortTh: 'พฤ.', shortEn: 'Thu', fullTh: 'วันพฤหัสบดี', fullEn: 'Thursday' },
+  { day: 5, shortTh: 'ศ.', shortEn: 'Fri', fullTh: 'วันศุกร์', fullEn: 'Friday' },
+  { day: 6, shortTh: 'ส.', shortEn: 'Sat', fullTh: 'วันเสาร์', fullEn: 'Saturday' },
+  { day: 0, shortTh: 'อา.', shortEn: 'Sun', fullTh: 'วันอาทิตย์', fullEn: 'Sunday' },
+];
 
 export interface StoreSettings {
   location: ShopLocationSettings;
@@ -64,6 +92,7 @@ export interface StoreSettings {
   social: SocialMediaSettings;
   fulfillment: FulfillmentSettings;
   chefSpecial: ChefSpecialConfig;
+  weatherPromo: WeatherPromoSettings;
 }
 
 export const DEFAULT_CHEF_SPECIALS: ChefSpecialItem[] = [
@@ -81,6 +110,7 @@ export const DEFAULT_CHEF_SPECIALS: ChefSpecialItem[] = [
     tag: 'soymilk',
     availableUntilTh: 'จำกัด 30 แก้วต่อรอบ',
     availableUntilEn: 'Limited 30 cups per shift',
+    daysOfWeek: [1],
   },
   {
     id: 'special-pandan-coconut-patongko',
@@ -94,10 +124,121 @@ export const DEFAULT_CHEF_SPECIALS: ChefSpecialItem[] = [
     flavorNotesEn: 'Oil-Spun Crisp · Homemade Pandan Coconut Filling',
     price: 35,
     tag: 'patongko',
-    availableUntilTh: 'เสิร์ฟร้อนเฉพาะวันนี้',
-    availableUntilEn: 'Served hot while batch lasts',
+    availableUntilTh: 'เสิร์ฟร้อนเฉพาะวันอังคาร',
+    availableUntilEn: 'Served hot every Tuesday',
+    daysOfWeek: [2],
+  },
+  {
+    id: 'special-butterfly-ginger',
+    badgeTh: 'เมนูพิเศษกลางสัปดาห์ · Midweek Brew',
+    badgeEn: "Chef's Daily Special · Midweek Brew",
+    titleTh: 'น้ำเต้าหู้ดอกอัญชัน & น้ำผึ้งขิงอ่อน',
+    titleEn: 'Butterfly Pea & Wild Honey Ginger Soy Milk',
+    descTh: 'น้ำเต้าหู้สีฟ้าอัญชันจากสวนเชียงใหม่ เติมความหอมหวานจากน้ำผึ้งป่าและน้ำขิงอ่อนอุ่นสบายท้อง',
+    descEn: 'Chiang Mai butterfly pea blossom pressed into warm soy milk with wildflower honey and mild young ginger.',
+    flavorNotesTh: 'สีอัญชันธรรมชาติ · น้ำผึ้งป่าแท้',
+    flavorNotesEn: 'Natural Butterfly Pea · Wildflower Honey',
+    price: 25,
+    tag: 'soymilk',
+    availableUntilTh: 'จำกัด 30 แก้วเฉพาะวันพุธ',
+    availableUntilEn: 'Limited 30 cups every Wednesday',
+    daysOfWeek: [3],
+  },
+  {
+    id: 'special-purple-yam',
+    badgeTh: 'เมนูพิเศษวันพฤหัส · Creamy Harvest',
+    badgeEn: "Chef's Daily Special · Creamy Harvest",
+    titleTh: 'น้ำเต้าหู้มันม่วงญี่ปุ่นคั้นสด & ไข่มุก',
+    titleEn: 'Japanese Purple Sweet Potato Soy Milk',
+    descTh: 'มันม่วงเนื้อนุ่มปั่นเข้ากับน้ำเต้าหู้ร้อนคั้นสด รสละมุนธรรมชาติ อิ่มท้องแบบคลีนๆ',
+    descEn: 'Velvety roasted Japanese purple sweet potato folded into freshly simmered warm soy milk.',
+    flavorNotesTh: 'เนื้อมันม่วงแท้ · ใยอาหารสูง',
+    flavorNotesEn: 'Real Purple Yam · High Fiber & Creamy',
+    price: 25,
+    tag: 'soymilk',
+    availableUntilTh: 'เฉพาะวันพฤหัสบดี',
+    availableUntilEn: 'Available every Thursday',
+    daysOfWeek: [4],
+  },
+  {
+    id: 'special-uji-matcha',
+    badgeTh: 'เมนูพิเศษวันศุกร์ · Matcha Craft',
+    badgeEn: "Chef's Daily Special · Matcha Craft",
+    titleTh: 'น้ำเต้าหู้อุจิมัทฉะ & ถั่วแดงอะซึกิ',
+    titleEn: 'Uji Matcha & Sweet Azuki Bean Soy Milk',
+    descTh: 'มัทฉะแท้เข้มข้นตีสดผสมกับน้ำเต้าหู้รสดั้งเดิม ท็อปด้วยถั่วแดงต้มนุ่มหวานพอดี',
+    descEn: 'Ceremonial Uji matcha whisked into silky house soy milk with simmered tender azuki red beans.',
+    flavorNotesTh: 'มัทฉะอุจิแท้ · ถั่วแดงต้มเอง',
+    flavorNotesEn: 'Uji Ceremonial Matcha · House-Simmered Azuki',
+    price: 30,
+    tag: 'soymilk',
+    availableUntilTh: 'จำกัด 25 แก้ววันศุกร์',
+    availableUntilEn: 'Limited 25 cups every Friday',
+    daysOfWeek: [5],
+  },
+  {
+    id: 'special-thai-tea-grassjelly',
+    badgeTh: 'เมนูพิเศษสุดสัปดาห์ · Weekend Favorite',
+    badgeEn: "Chef's Daily Special · Weekend Favorite",
+    titleTh: 'น้ำเต้าหู้ชาไทยโบราณ & เฉาก๊วยหนึบ',
+    titleEn: 'Chiang Mai Thai Tea Soy Milk & Grass Jelly',
+    descTh: 'ชาไทยชงสดหอมเข้มข้นจับคู่กับน้ำเต้าหู้คั้นสดและเฉาก๊วยเนื้อหนึบ เหมาะกับวันเดินตลาดวัวลาย',
+    descEn: 'Fragrant Northern Thai brewed tea layered with fresh soy milk and chewy house grass jelly.',
+    flavorNotesTh: 'ชาไทยชงสด · เฉาก๊วยเนื้อหนึบ',
+    flavorNotesEn: 'Freshly Brewed Thai Tea · Chewy Grass Jelly',
+    price: 25,
+    tag: 'soymilk',
+    availableUntilTh: 'เสิร์ฟตลอดวันเสาร์',
+    availableUntilEn: 'All Saturday Wua Lai Market Day',
+    daysOfWeek: [6],
+  },
+  {
+    id: 'special-sunday-7grain',
+    badgeTh: 'เมนูพิเศษวันอาทิตย์ · Sunday Signature',
+    badgeEn: "Chef's Daily Special · Sunday Signature",
+    titleTh: 'น้ำเต้าหู้ธัญพืช 7 ชนิด & แปะก๊วยงาดำ',
+    titleEn: 'Imperial 7-Grain Black Sesame & Ginkgo Soy Milk',
+    descTh: 'รวมธัญพืชเพื่อสุขภาพ 7 ชนิด ลูกเดือย เม็ดบัว ถั่วแดง แปะก๊วย งาดำ ในน้ำเต้าหู้คั้นสดหม้อแรก',
+    descEn: 'Morning tonic packed with 7 heirloom grains, lotus seeds, ginkgo nuts, and roasted black sesame.',
+    flavorNotesTh: 'ธัญพืช 7 ชนิด · บำรุงสุขภาพวันอาทิตย์',
+    flavorNotesEn: '7 Heirloom Grains · Sunday Morning Wellness',
+    price: 30,
+    tag: 'soymilk',
+    availableUntilTh: 'เฉพาะเช้า-เย็นวันอาทิตย์',
+    availableUntilEn: 'Sunday Morning & Evening Batch',
+    daysOfWeek: [0],
   },
 ];
+
+export function getTodaysScheduledSpecialIndex(
+  config: ChefSpecialConfig,
+  now: Date = new Date()
+): number {
+  const items = config.items && config.items.length > 0 ? config.items : DEFAULT_CHEF_SPECIALS;
+  if (config.scheduleMode === 'manual') {
+    return Math.max(0, Math.min(items.length - 1, config.activeIndex || 0));
+  }
+  const today = now.getDay();
+  const scheduledIdx = items.findIndex(
+    (item) => Array.isArray(item.daysOfWeek) && item.daysOfWeek.includes(today)
+  );
+  if (scheduledIdx !== -1) return scheduledIdx;
+  return Math.max(0, Math.min(items.length - 1, config.activeIndex || 0));
+}
+
+export function formatDaysOfWeekLabel(
+  days: number[] | undefined,
+  lang: 'th' | 'en'
+): string {
+  if (!days || days.length === 0) {
+    return lang === 'th' ? 'ยังไม่กำหนดวัน' : 'Unscheduled';
+  }
+  if (days.length === 7) {
+    return lang === 'th' ? 'ทุกวัน (จ.-อา.)' : 'Every Day';
+  }
+  const ordered = WEEKDAYS_META.filter((d) => days.includes(d.day));
+  return ordered.map((d) => (lang === 'th' ? d.shortTh : d.shortEn)).join(' · ');
+}
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   location: {
@@ -134,9 +275,17 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   },
   chefSpecial: {
     isVisible: true,
+    scheduleMode: 'weekly',
     activeIndex: 0,
     updatedAt: new Date().toISOString(),
     items: DEFAULT_CHEF_SPECIALS,
+  },
+  weatherPromo: {
+    enabled: true,
+    overrideCondition: 'auto',
+    discountBaht: 5,
+    customNoteTh: '',
+    customNoteEn: '',
   },
 };
 
@@ -162,13 +311,30 @@ export function getStoreSettings(): StoreSettings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STORE_SETTINGS;
     const parsed = JSON.parse(raw);
-    const parsedSpecialItems = Array.isArray(parsed?.chefSpecial?.items) && parsed.chefSpecial.items.length > 0
-      ? parsed.chefSpecial.items
-      : DEFAULT_CHEF_SPECIALS;
+    const hasExplicitSchedule = parsed?.chefSpecial?.scheduleMode !== undefined;
+    let parsedSpecialItems: ChefSpecialItem[] =
+      Array.isArray(parsed?.chefSpecial?.items) && parsed.chefSpecial.items.length > 0
+        ? parsed.chefSpecial.items.map((item: ChefSpecialItem, i: number) => ({
+            ...item,
+            daysOfWeek: Array.isArray(item.daysOfWeek)
+              ? item.daysOfWeek
+              : DEFAULT_CHEF_SPECIALS[i]?.daysOfWeek || [(i + 1) % 7],
+          }))
+        : DEFAULT_CHEF_SPECIALS;
+
+    // Upgrade older 2-slot caches to full 7-day weekly rotation while keeping any custom edits
+    if (!hasExplicitSchedule && parsedSpecialItems.length <= 2) {
+      const existingIds = new Set(parsedSpecialItems.map((it) => it.id));
+      const extras = DEFAULT_CHEF_SPECIALS.filter((d) => !existingIds.has(d.id));
+      parsedSpecialItems = [...parsedSpecialItems, ...extras];
+    }
+
     const rawIndex = Number(parsed?.chefSpecial?.activeIndex ?? 0);
     const safeIndex = Number.isFinite(rawIndex)
       ? Math.max(0, Math.min(parsedSpecialItems.length - 1, rawIndex))
       : 0;
+    const scheduleMode: 'weekly' | 'manual' =
+      parsed?.chefSpecial?.scheduleMode === 'manual' ? 'manual' : 'weekly';
     return {
       location: { ...DEFAULT_STORE_SETTINGS.location, ...(parsed.location || {}) },
       promptpay: { ...DEFAULT_STORE_SETTINGS.promptpay, ...(parsed.promptpay || {}) },
@@ -181,9 +347,16 @@ export function getStoreSettings(): StoreSettings {
       },
       chefSpecial: {
         isVisible: parsed?.chefSpecial?.isVisible !== false,
+        scheduleMode,
         activeIndex: safeIndex,
         updatedAt: parsed?.chefSpecial?.updatedAt || DEFAULT_STORE_SETTINGS.chefSpecial.updatedAt,
         items: parsedSpecialItems,
+      },
+      weatherPromo: {
+        ...DEFAULT_STORE_SETTINGS.weatherPromo,
+        ...(parsed?.weatherPromo || {}),
+        enabled: parsed?.weatherPromo?.enabled !== false,
+        discountBaht: Math.max(0, Math.min(50, Number(parsed?.weatherPromo?.discountBaht ?? DEFAULT_STORE_SETTINGS.weatherPromo.discountBaht))),
       },
     };
   } catch {

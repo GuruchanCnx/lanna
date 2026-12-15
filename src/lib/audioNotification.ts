@@ -192,3 +192,64 @@ export function playKitchenOrderBell(force = false): boolean {
   }
 }
 
+const INGREDIENT_ALARM_STORAGE_KEY = 'fs_ingredient_refill_alarm_enabled';
+
+export function isIngredientAlarmEnabled(): boolean {
+  try {
+    const val = localStorage.getItem(INGREDIENT_ALARM_STORAGE_KEY);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setIngredientAlarmEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(INGREDIENT_ALARM_STORAGE_KEY, String(enabled));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Distinct 2-stage urgent kitchen inventory refill alarm (Web Audio API)
+ * Played in Admin Inventory Manager when one or more ingredients drop to or below refill threshold.
+ */
+export function playIngredientRefillAlarm(force = false): boolean {
+  if (!force && !isIngredientAlarmEnabled()) return false;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return false;
+
+    const now = ctx.currentTime;
+    const pulses = [
+      { freq: 880, start: 0.0, duration: 0.14, peak: 0.14 },
+      { freq: 1174.66, start: 0.16, duration: 0.14, peak: 0.16 },
+      { freq: 880, start: 0.36, duration: 0.14, peak: 0.14 },
+      { freq: 1174.66, start: 0.52, duration: 0.28, peak: 0.18 },
+    ];
+
+    pulses.forEach(({ freq, start, duration, peak }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + start);
+
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(peak, now + start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now + start);
+      osc.stop(now + start + duration);
+    });
+
+    return true;
+  } catch {
+    return false;
+  }
+}

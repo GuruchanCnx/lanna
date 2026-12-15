@@ -2,10 +2,9 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import {
   getFirestore,
-  initializeFirestore,
+  enableNetwork,
   doc,
   getDocFromServer,
-  Firestore,
 } from 'firebase/firestore';
 import { getMessaging, isSupported, Messaging } from 'firebase/messaging';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -13,22 +12,10 @@ import firebaseConfig from '../../firebase-applet-config.json';
 export const firebaseApp =
   getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const firebaseAuth = getAuth(firebaseApp);
-
-function createFirestoreClient(): Firestore {
-  try {
-    return initializeFirestore(
-      firebaseApp,
-      {
-        experimentalForceLongPolling: true,
-      },
-      firebaseConfig.firestoreDatabaseId
-    );
-  } catch {
-    return getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
-  }
-}
-
-export const firestoreDb = createFirestoreClient();
+export const firestoreDb = getFirestore(
+  firebaseApp,
+  firebaseConfig.firestoreDatabaseId
+);
 
 export enum OperationType {
   CREATE = 'create',
@@ -85,6 +72,7 @@ export function handleFirestoreError(
 let connectionChecked = false;
 export async function testConnection(): Promise<void> {
   if (connectionChecked) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   connectionChecked = true;
   const probeRef = doc(firestoreDb, 'test', 'connection');
   try {
@@ -94,8 +82,9 @@ export async function testConnection(): Promise<void> {
       error instanceof Error &&
       error.message.includes('the client is offline')
     ) {
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       try {
+        await enableNetwork(firestoreDb);
         await getDocFromServer(probeRef);
       } catch (retryError) {
         if (

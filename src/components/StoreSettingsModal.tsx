@@ -2,11 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, QrCode, Share2, Save, RotateCcw, Check, Sparkles, Phone, 
   Facebook, Instagram, MessageCircle, ShieldCheck,
-  Volume2, VolumeX, Bell, ChefHat
+  Volume2, VolumeX, Bell, ChefHat, CloudSun
 } from 'lucide-react';
 import { Language } from '../lib/translations';
 import { 
-  StoreSettings, getStoreSettings, saveStoreSettings, resetStoreSettings, DEFAULT_STORE_SETTINGS
+  StoreSettings,
+  WeatherPromoCondition,
+  WEEKDAYS_META,
+  formatDaysOfWeekLabel,
+  getStoreSettings,
+  saveStoreSettings,
+  resetStoreSettings,
+  DEFAULT_STORE_SETTINGS
 } from '../lib/storeSettings';
 import { 
   isSoundNotificationEnabled, setSoundNotificationEnabled, playOrderReadyChime 
@@ -21,6 +28,7 @@ interface StoreSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang: Language;
+  initialSubTab?: 'promptpay' | 'social' | 'audio' | 'special' | 'weather';
 }
 
 function sanitizeHttpUrl(url: string, fallback: string): string {
@@ -38,8 +46,9 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   isOpen,
   onClose,
   lang,
+  initialSubTab = 'promptpay',
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'promptpay' | 'social' | 'audio' | 'special'>('promptpay');
+  const [activeSubTab, setActiveSubTab] = useState<'promptpay' | 'social' | 'audio' | 'special' | 'weather'>(initialSubTab);
   const [settings, setSettings] = useState<StoreSettings>(getStoreSettings());
   const [soundEnabled, setSoundEnabled] = useState(isSoundNotificationEnabled());
   const [soundPlayed, setSoundPlayed] = useState(false);
@@ -48,6 +57,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setActiveSubTab(initialSubTab);
     setSettings(getStoreSettings());
     setSoundEnabled(isSoundNotificationEnabled());
     setVapidKeyInput(getResolvedFcmVapidKey());
@@ -57,7 +67,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, initialSubTab]);
 
   if (!isOpen) return null;
 
@@ -130,50 +140,50 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50">
+        <div className="flex flex-wrap bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 gap-1">
           <button
             type="button"
             onClick={() => setActiveSubTab('promptpay')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer ${
+            className={`flex-1 min-w-[110px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-black text-xs transition-all cursor-pointer ${
               activeSubTab === 'promptpay'
                 ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
             }`}
           >
             <ShieldCheck className="w-4 h-4 text-rose-500" />
-            <span>{lang === 'th' ? 'การตั้งค่า PromptPay QR' : 'PromptPay QR Settings'}</span>
+            <span>{lang === 'th' ? 'PromptPay QR' : 'PromptPay'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('social')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer ${
+            className={`flex-1 min-w-[110px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-black text-xs transition-all cursor-pointer ${
               activeSubTab === 'social'
                 ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
             }`}
           >
             <Share2 className="w-4 h-4 text-rose-500" />
-            <span>{lang === 'th' ? 'โซเชียลมีเดีย' : 'Social Media'}</span>
+            <span>{lang === 'th' ? 'โซเชียล' : 'Social'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('audio')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer ${
+            className={`flex-1 min-w-[110px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-black text-xs transition-all cursor-pointer ${
               activeSubTab === 'audio'
                 ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
             }`}
           >
             <Bell className="w-4 h-4 text-rose-500" />
-            <span>{lang === 'th' ? 'เสียงแจ้งเตือน' : 'Audio Alerts'}</span>
+            <span>{lang === 'th' ? 'เสียงเตือน' : 'Alerts'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('special')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer ${
+            className={`flex-1 min-w-[110px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-black text-xs transition-all cursor-pointer ${
               activeSubTab === 'special'
                 ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -181,6 +191,19 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
           >
             <ChefHat className="w-4 h-4 text-amber-500" />
             <span>{lang === 'th' ? 'เมนูพิเศษเชฟ' : 'Daily Special'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('weather')}
+            className={`flex-1 min-w-[110px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-black text-xs transition-all cursor-pointer ${
+              activeSubTab === 'weather'
+                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            }`}
+          >
+            <CloudSun className="w-4 h-4 text-sky-500" />
+            <span>{lang === 'th' ? 'โปรอากาศ' : 'Weather Promo'}</span>
           </button>
         </div>
 
@@ -558,24 +581,43 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       : 'Shown at the top of the Menu page (editable here or directly on the Menu banner).'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSettings((prev) => ({
-                      ...prev,
-                      chefSpecial: { ...prev.chefSpecial, isVisible: !prev.chefSpecial.isVisible },
-                    }))
-                  }
-                  className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer whitespace-nowrap ${
-                    settings.chefSpecial.isVisible
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  {settings.chefSpecial.isVisible
-                    ? lang === 'th' ? 'กำลังแสดง' : 'Visible'
-                    : lang === 'th' ? 'ซ่อนอยู่' : 'Hidden'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        chefSpecial: {
+                          ...prev.chefSpecial,
+                          scheduleMode: prev.chefSpecial.scheduleMode === 'weekly' ? 'manual' : 'weekly',
+                        },
+                      }))
+                    }
+                    className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                  >
+                    {settings.chefSpecial.scheduleMode === 'weekly'
+                      ? lang === 'th' ? 'สลับรายวันอัตโนมัติ' : 'Auto Weekly'
+                      : lang === 'th' ? 'ปักหมุดเมนูเดียว' : 'Manual Pin'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        chefSpecial: { ...prev.chefSpecial, isVisible: !prev.chefSpecial.isVisible },
+                      }))
+                    }
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer whitespace-nowrap ${
+                      settings.chefSpecial.isVisible
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {settings.chefSpecial.isVisible
+                      ? lang === 'th' ? 'กำลังแสดง' : 'Visible'
+                      : lang === 'th' ? 'ซ่อนอยู่' : 'Hidden'}
+                  </button>
+                </div>
               </div>
 
               {settings.chefSpecial.items[settings.chefSpecial.activeIndex] && (
@@ -597,9 +639,52 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                             : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                         }`}
                       >
-                        #{idx + 1} {lang === 'th' ? slot.titleTh.slice(0, 18) : slot.titleEn.slice(0, 18)}
+                        #{idx + 1} {lang === 'th' ? slot.titleTh.slice(0, 16) : slot.titleEn.slice(0, 16)} ({formatDaysOfWeekLabel(slot.daysOfWeek, lang)})
                       </button>
                     ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {WEEKDAYS_META.map((dayInfo) => {
+                      const activeDays = settings.chefSpecial.items[settings.chefSpecial.activeIndex].daysOfWeek || [];
+                      const checked = activeDays.includes(dayInfo.day);
+                      return (
+                        <button
+                          key={dayInfo.day}
+                          type="button"
+                          onClick={() =>
+                            setSettings((prev) => ({
+                              ...prev,
+                              chefSpecial: {
+                                ...prev.chefSpecial,
+                                items: prev.chefSpecial.items.map((it, i) => {
+                                  const days = it.daysOfWeek || [];
+                                  if (i === prev.chefSpecial.activeIndex) {
+                                    return {
+                                      ...it,
+                                      daysOfWeek: checked
+                                        ? days.filter((d) => d !== dayInfo.day)
+                                        : [...days, dayInfo.day],
+                                    };
+                                  }
+                                  if (!checked && days.includes(dayInfo.day)) {
+                                    return { ...it, daysOfWeek: days.filter((d) => d !== dayInfo.day) };
+                                  }
+                                  return it;
+                                }),
+                              },
+                            }))
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black border cursor-pointer ${
+                            checked
+                              ? 'bg-rose-500 text-white border-rose-500'
+                              : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                          }`}
+                        >
+                          {lang === 'th' ? dayInfo.shortTh : dayInfo.shortEn}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -674,6 +759,148 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* TAB 5: WEATHER PROMO CONFIGURATION */}
+          {activeSubTab === 'weather' && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="p-4 rounded-2xl bg-sky-500/8 border border-sky-500/20 flex items-center justify-between gap-3">
+                <div>
+                  <h4 className="font-black text-sm text-slate-900 dark:text-white">
+                    {lang === 'th' ? 'โปรโมชั่นจับคู่สภาพอากาศเชียงใหม่' : 'Chiang Mai Weather Promo Engine'}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {lang === 'th'
+                      ? 'ดึงสภาพอากาศจริงที่ถนนวัวลาย ซอย 2 อัตโนมัติ หรือปักหมุดสภาพอากาศที่ต้องการโปรโมต'
+                      : 'Reads live Wua Lai Soi 2 weather automatically, or lets you pin a seasonal condition.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      weatherPromo: {
+                        ...prev.weatherPromo,
+                        enabled: !prev.weatherPromo.enabled,
+                      },
+                    }))
+                  }
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer whitespace-nowrap ${
+                    settings.weatherPromo.enabled
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {settings.weatherPromo.enabled
+                    ? lang === 'th' ? 'เปิดแสดงอยู่' : 'Enabled'
+                    : lang === 'th' ? 'ปิดใช้งาน' : 'Disabled'}
+                </button>
+              </div>
+
+              {/* Condition Override Selector */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                  {lang === 'th' ? 'โหมดสภาพอากาศ (อัตโนมัติ / ทดสอบโปรโมชั่น)' : 'Weather Condition Mode'}
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  {(
+                    [
+                      { id: 'auto', th: 'อัตโนมัติ (สด)', en: 'Auto Live' },
+                      { id: 'cool', th: 'ลมเย็น (<23°C)', en: 'Cool (<23°C)' },
+                      { id: 'sunny', th: 'แดดร้อน (≥29°C)', en: 'Sunny (≥29°C)' },
+                      { id: 'rainy', th: 'ฝนตก', en: 'Rainy' },
+                      { id: 'mild', th: 'อากาศสบาย', en: 'Mild' },
+                    ] as { id: WeatherPromoCondition; th: string; en: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          weatherPromo: { ...prev.weatherPromo, overrideCondition: opt.id },
+                        }))
+                      }
+                      className={`px-2.5 py-2 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${
+                        settings.weatherPromo.overrideCondition === opt.id
+                          ? 'bg-sky-500 text-white border-sky-500 shadow-xs'
+                          : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {lang === 'th' ? opt.th : opt.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Weather Discount Baht */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                    {lang === 'th' ? 'ส่วนลดโปรสภาพอากาศ (บาท)' : 'Weather Promo Discount (THB)'}
+                  </label>
+                  <span className="text-xs font-mono font-black text-sky-600 dark:text-sky-400 tabular-nums">
+                    -฿{settings.weatherPromo.discountBaht}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={20}
+                  step={1}
+                  value={settings.weatherPromo.discountBaht}
+                  onChange={(e) =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      weatherPromo: {
+                        ...prev.weatherPromo,
+                        discountBaht: Math.max(0, Number(e.target.value) || 0),
+                      },
+                    }))
+                  }
+                  className="w-full accent-sky-500 cursor-pointer"
+                />
+              </div>
+
+              {/* Custom Promo Note */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                    {lang === 'th' ? 'ข้อความโปรเสริม (ไทย - ไม่บังคับ)' : 'Custom Promo Subtext (Thai)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.weatherPromo.customNoteTh || ''}
+                    onChange={(e) =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        weatherPromo: { ...prev.weatherPromo, customNoteTh: e.target.value },
+                      }))
+                    }
+                    placeholder={lang === 'th' ? 'เว้นว่างเพื่อใช้ข้อความอัตโนมัติตามอากาศ' : 'Leave blank for dynamic copy'}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                    {lang === 'th' ? 'ข้อความโปรเสริม (อังกฤษ - ไม่บังคับ)' : 'Custom Promo Subtext (English)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.weatherPromo.customNoteEn || ''}
+                    onChange={(e) =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        weatherPromo: { ...prev.weatherPromo, customNoteEn: e.target.value },
+                      }))
+                    }
+                    placeholder="Leave blank for automatic weather copy"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white"
+                  />
+                </div>
+              </div>
             </div>
           )}
 
