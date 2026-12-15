@@ -5,7 +5,11 @@ import {
 import { CartItem, Product } from '../lib/types';
 import { Language } from '../lib/translations';
 import { triggerHaptic } from '../lib/haptics';
-import { TOPPING_CHOICES } from '../lib/toppings';
+import {
+  TOPPING_CHOICES,
+  DEFAULT_MIX_TOPPING_PRICE,
+  calculateToppingsSurcharge,
+} from '../lib/toppings';
 
 interface BestSellersPageProps {
   products: Product[];
@@ -139,6 +143,8 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
             p.isBeverage ||
             ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(p.category);
           const bevOptions = selectedBevOptions[p.id] || { temperature: 'hot', toppings: 'none' };
+          const toppingsSurcharge = isBeverage ? calculateToppingsSurcharge(bevOptions) : 0;
+          const effectiveUnitPrice = p.price + toppingsSurcharge;
           const inCartQty = cart
             .filter((item) => item.product.id === p.id)
             .reduce((sum, item) => sum + item.quantity, 0);
@@ -227,7 +233,8 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
 
                 {/* Price Pill */}
                 <div className="absolute bottom-3 right-3 bg-rose-500 text-white text-xs font-black px-3 py-1 rounded-full shadow-md tabular-nums">
-                  ฿{p.price}
+                  ฿{effectiveUnitPrice}
+                  {toppingsSurcharge > 0 ? ` (+฿${toppingsSurcharge})` : ''}
                 </div>
               </div>
 
@@ -321,13 +328,16 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                             triggerHaptic('light');
                             onSelectOption(p.id, 'toppings', 'with');
                           }}
-                          className={`${isSimple ? 'min-h-[44px] text-sm' : 'min-h-[38px] text-xs'} px-2 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
+                          className={`${isSimple ? 'min-h-[44px] text-sm' : 'min-h-[38px] text-xs'} px-2 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap tabular-nums ${
                             bevOptions.toppings === 'with'
                               ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20'
                               : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 border-rose-300 dark:border-rose-700/70 hover:bg-rose-100 dark:hover:bg-rose-950/50'
                           }`}
                         >
-                          ✨ {lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings'}
+                          ✨ {lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings'}{' '}
+                          <span className={bevOptions.toppings === 'with' ? 'text-rose-100' : 'text-rose-500'}>
+                            (+฿{bevOptions.toppings === 'with' ? toppingsSurcharge : DEFAULT_MIX_TOPPING_PRICE})
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -335,11 +345,11 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                     {bevOptions.toppings === 'with' && (
                       <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className={`font-black text-rose-600 dark:text-rose-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
-                            {lang === 'th' ? 'แตะเลือกเครื่อง' : 'Tap toppings'}
+                          <span className={`font-black text-rose-600 dark:text-rose-400 tabular-nums ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                            {lang === 'th' ? 'แตะเลือกเครื่อง (+฿5/อย่าง)' : 'Tap toppings (+฿5 each)'}
                             {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
-                              ? ` (${bevOptions.selectedToppings.length})`
-                              : ''}
+                              ? ` · +฿${toppingsSurcharge}`
+                              : ` · ${lang === 'th' ? 'คละ +฿5' : 'Mix +฿5'}`}
                           </span>
                           <button
                             type="button"
@@ -391,7 +401,12 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                                 <span className="truncate">
                                   {lang === 'th' ? choice.nameTh : choice.nameEn}
                                 </span>
-                                {isPicked && <Check className="w-3.5 h-3.5 shrink-0" />}
+                                <span className={`font-mono text-[10px] font-black tabular-nums shrink-0 flex items-center gap-0.5 ${
+                                  isPicked ? 'text-white' : 'text-rose-500'
+                                }`}>
+                                  +฿{choice.price}
+                                  {isPicked && <Check className="w-3 h-3 shrink-0" />}
+                                </span>
                               </button>
                             );
                           })}

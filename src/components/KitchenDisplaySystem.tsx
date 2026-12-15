@@ -718,7 +718,8 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
                                       {(() => {
                                         const picked = formatSelectedToppings(
                                           item.options?.selectedToppings,
-                                          lang
+                                          lang,
+                                          true
                                         );
                                         if (picked) {
                                           return lang === 'th'
@@ -726,8 +727,8 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
                                             : `Toppings: ${picked}`;
                                         }
                                         return lang === 'th'
-                                          ? 'ใส่เครื่องธัญพืช'
-                                          : 'With Grains';
+                                          ? 'ใส่เครื่องธัญพืช (+฿5)'
+                                          : 'With Grains (+฿5)';
                                       })()}
                                     </span>
                                   </>

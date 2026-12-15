@@ -3,7 +3,11 @@ import { Heart, ShoppingBag, Flame, Sparkles, AlertTriangle, Check } from 'lucid
 import { Product } from '../lib/types';
 import { Language, translations } from '../lib/translations';
 import { triggerHaptic } from '../lib/haptics';
-import { TOPPING_CHOICES } from '../lib/toppings';
+import {
+  TOPPING_CHOICES,
+  DEFAULT_MIX_TOPPING_PRICE,
+  calculateToppingsSurcharge,
+} from '../lib/toppings';
 
 export interface ProductCardProps {
   product: Product;
@@ -44,6 +48,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const isDrink =
     product.isBeverage ||
     ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(product.category);
+  const toppingsSurcharge = isDrink ? calculateToppingsSurcharge(bevOptions) : 0;
+  const effectiveUnitPrice = product.price + toppingsSurcharge;
   const remainingStock = Math.max(0, product.stock - inCartQty);
   const isOutOfStock = product.stock <= 0;
   const isMaxedInCart = product.stock > 0 && remainingStock <= 0;
@@ -221,13 +227,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     triggerHaptic('light');
                     onOptionChange(product.id, 'toppings', 'with');
                   }}
-                  className={`${isSimple ? 'min-h-[46px] text-sm' : 'min-h-[38px] text-xs'} px-2.5 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
+                  className={`${isSimple ? 'min-h-[46px] text-sm' : 'min-h-[38px] text-xs'} px-2.5 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap tabular-nums ${
                     bevOptions.toppings === 'with'
                       ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20'
                       : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 border-rose-300 dark:border-rose-700/70 hover:bg-rose-100 dark:hover:bg-rose-950/50'
                   }`}
                 >
-                  ✨ {t.withToppings}
+                  ✨ {t.withToppings}{' '}
+                  <span className={bevOptions.toppings === 'with' ? 'text-rose-100' : 'text-rose-500'}>
+                    (+฿{bevOptions.toppings === 'with' ? toppingsSurcharge : DEFAULT_MIX_TOPPING_PRICE})
+                  </span>
                 </button>
               </div>
             </div>
@@ -236,11 +245,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {bevOptions.toppings === 'with' && (
               <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`font-black text-rose-600 dark:text-rose-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
-                    {lang === 'th' ? 'แตะเลือกเครื่องที่ต้องการ' : 'Tap to pick toppings'}
+                  <span className={`font-black text-rose-600 dark:text-rose-400 tabular-nums ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                    {lang === 'th' ? 'แตะเลือกเครื่อง (+฿5/อย่าง)' : 'Tap toppings (+฿5 each)'}
                     {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
-                      ? ` (${bevOptions.selectedToppings.length})`
-                      : ''}
+                      ? ` · +฿${toppingsSurcharge}`
+                      : ` · ${lang === 'th' ? 'คละ +฿5' : 'Mix +฿5'}`}
                   </span>
                   <button
                     type="button"
@@ -294,7 +303,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         <span className="truncate">
                           {lang === 'th' ? choice.nameTh : choice.nameEn}
                         </span>
-                        {isPicked && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        <span className={`font-mono text-[10px] font-black tabular-nums shrink-0 flex items-center gap-0.5 ${
+                          isPicked ? 'text-white' : 'text-rose-500'
+                        }`}>
+                          +฿{choice.price}
+                          {isPicked && <Check className="w-3 h-3 shrink-0" />}
+                        </span>
                       </button>
                     );
                   })}
@@ -308,9 +322,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Footer Action: Price & Add to Cart */}
       <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-200/60 dark:border-white/10">
         <div>
-          <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-xl' : 'text-base'}`}>
-            ฿{product.price}
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-xl' : 'text-base'}`}>
+              ฿{effectiveUnitPrice}
+            </span>
+            {toppingsSurcharge > 0 && (
+              <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                (฿{product.price}+฿{toppingsSurcharge})
+              </span>
+            )}
+          </div>
           <span className="block text-[10px] font-semibold text-slate-400 tabular-nums">
             {isOutOfStock
               ? lang === 'th' ? 'หมดสต็อก' : 'Sold out'

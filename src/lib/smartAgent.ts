@@ -1,4 +1,5 @@
 import { CartItem, Order, Product } from './types';
+import { calculateToppingsSurcharge } from './toppings';
 
 export interface AgenticRecommendation {
   badgeTh: string;
@@ -276,7 +277,8 @@ export function getRecurringOrderSuggestion(
 
   const topItems = recurringCandidates.slice(0, 3);
   const totalPrice = topItems.reduce(
-    (sum, it) => sum + it.product.price * it.suggestedQty,
+    (sum, it) =>
+      sum + (it.product.price + calculateToppingsSurcharge(it.options)) * it.suggestedQty,
     0
   );
   const totalUnits = topItems.reduce((sum, it) => sum + it.suggestedQty, 0);

@@ -17,7 +17,11 @@ import {
 import { OrderTrackingMap } from './OrderTrackingMap';
 import { PromptPayQRModal } from './PromptPayQRModal';
 import { buildPromptPayPayload, generatePromptPayQrDataUrl } from '../lib/promptpayQr';
-import { formatSelectedToppings } from '../lib/toppings';
+import {
+  calculateToppingsSurcharge,
+  formatSelectedToppings,
+  getCartItemUnitPrice,
+} from '../lib/toppings';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -121,7 +125,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       : sum;
   }, 0);
 
-  const subtotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+  const subtotal = cart.reduce(
+    (sum, item) => sum + getCartItemUnitPrice(item) * item.quantity,
+    0
+  );
   const vesselDiscount = bringVessel ? beverageCount * 2 : 0;
   const total = Math.max(0, subtotal - vesselDiscount);
 
@@ -204,7 +211,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         productId: item.product.id,
         nameTh: item.product.nameTh,
         nameEn: item.product.nameEn,
-        price: item.product.price,
+        price: getCartItemUnitPrice(item),
         quantity: item.quantity,
         vesselDiscount:
           bringVessel &&
@@ -425,17 +432,30 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                     {` • ${t.withToppings}`}
                                     {item.options.selectedToppings &&
                                     item.options.selectedToppings.length > 0
-                                      ? `: ${formatSelectedToppings(item.options.selectedToppings, lang)}`
-                                      : ''}
+                                      ? `: ${formatSelectedToppings(item.options.selectedToppings, lang, true)}`
+                                      : ' (+฿5)'}
                                   </>
                                 )}
                               </div>
                             )}
 
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-sm' : 'text-xs'}`}>
-                                ฿{item.product.price}
-                              </span>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                              {(() => {
+                                const unitPrice = getCartItemUnitPrice(item);
+                                const surcharge = calculateToppingsSurcharge(item.options);
+                                return (
+                                  <>
+                                    <span className={`font-black text-rose-500 tabular-nums ${isSimple ? 'text-sm' : 'text-xs'}`}>
+                                      ฿{unitPrice}
+                                    </span>
+                                    {surcharge > 0 && (
+                                      <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                                        (฿{item.product.price}+฿{surcharge})
+                                      </span>
+                                    )}
+                                  </>
+                                );
+                              })()}
                               <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
                                 ({lang === 'th' ? `คงเหลือ ${liveStock}` : `${liveStock} left`})
                               </span>

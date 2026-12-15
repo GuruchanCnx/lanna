@@ -39,7 +39,11 @@ import {
   getKitchenWindowStatus,
 } from './lib/smartAgent';
 import { getStoreSettings } from './lib/storeSettings';
-import { formatSelectedToppings } from './lib/toppings';
+import {
+  calculateToppingsSurcharge,
+  formatSelectedToppings,
+  getCartItemUnitPrice,
+} from './lib/toppings';
 import {
   getPushPermissionState,
   isFcmPushEnabled,
@@ -724,6 +728,20 @@ function App() {
           },
         };
       }
+      if (key === 'toppings' && value === 'with') {
+        const nextToppings =
+          current.selectedToppings && current.selectedToppings.length > 0
+            ? current.selectedToppings
+            : ['topping-1'];
+        return {
+          ...prev,
+          [productId]: {
+            ...current,
+            toppings: 'with',
+            selectedToppings: nextToppings,
+          },
+        };
+      }
       if (key === 'selectedToppings' && Array.isArray(value)) {
         return {
           ...prev,
@@ -1046,7 +1064,7 @@ function App() {
                 )}
               </div>
               <span className="hidden sm:inline">
-                ฿{cart.reduce((sum, item) => sum + (item.product.price - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}
+                ฿{cart.reduce((sum, item) => sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}
               </span>
             </button>
 
@@ -1678,7 +1696,7 @@ function App() {
                             <span className="text-rose-500 tabular-nums">×{fav.suggestedQty}</span>
                           </p>
                           <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                            ฿{fav.product.price * fav.suggestedQty}
+                            ฿{(fav.product.price + calculateToppingsSurcharge(fav.options)) * fav.suggestedQty}
                             {fav.options
                               ? ` · ${
                                   fav.options.temperature === 'hot'
@@ -1687,8 +1705,8 @@ function App() {
                                 }${
                                   fav.options.toppings === 'with'
                                     ? fav.options.selectedToppings?.length
-                                      ? ` (${formatSelectedToppings(fav.options.selectedToppings, lang)})`
-                                      : lang === 'th' ? '+เครื่อง' : '+Toppings'
+                                      ? ` (${formatSelectedToppings(fav.options.selectedToppings, lang, true)})`
+                                      : lang === 'th' ? ' (+เครื่อง ฿5)' : ' (+Toppings ฿5)'
                                     : ''
                                 }`
                               : ''}
@@ -2763,10 +2781,10 @@ function App() {
                                           {item.options.temperature === 'hot' ? (lang === 'th' ? 'ร้อน' : 'Hot') : (lang === 'th' ? 'เย็น' : 'Cold')}
                                           {item.options.toppings === 'with'
                                             ? item.options.selectedToppings?.length
-                                              ? ` · ${formatSelectedToppings(item.options.selectedToppings, lang)}`
+                                              ? ` · ${formatSelectedToppings(item.options.selectedToppings, lang, true)}`
                                               : lang === 'th'
-                                              ? '+เครื่อง'
-                                              : '+Toppings'
+                                              ? ' (+เครื่อง ฿5)'
+                                              : ' (+Toppings ฿5)'
                                             : ''}
                                         </span>
                                       )}
@@ -2852,8 +2870,8 @@ function App() {
           </div>
           <span>
             {isSimple
-              ? `${lang === 'th' ? 'ดูตะกร้า & สั่งซื้อ' : 'Checkout'} · ฿${cart.reduce((sum, item) => sum + (item.product.price - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`
-              : `฿${cart.reduce((sum, item) => sum + (item.product.price - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`}
+              ? `${lang === 'th' ? 'ดูตะกร้า & สั่งซื้อ' : 'Checkout'} · ฿${cart.reduce((sum, item) => sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`
+              : `฿${cart.reduce((sum, item) => sum + (getCartItemUnitPrice(item) - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`}
           </span>
         </button>
       )}

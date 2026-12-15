@@ -259,3 +259,50 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printer-friendly thermal recipe receipt isolation */
+@media print {
+  @page {
+    margin: 10mm;
+    size: auto;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .print-receipt-sheet,
+  .print-receipt-sheet * {
+    visibility: visible !important;
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .print-receipt-sheet {
+    position: fixed !important;
+    inset: 0 auto auto 50% !important;
+    transform: translateX(-50%) !important;
+    width: 100% !important;
+    max-width: 82mm !important;
+    margin: 0 auto !important;
+    padding: 12px 10px !important;
+    background: #ffffff !important;
+    border: 1px dashed #334155 !important;
+    border-radius: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+

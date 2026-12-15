@@ -13,6 +13,8 @@ import {
   RotateCcw,
   Calculator,
   Flame,
+  Printer,
+  X,
 } from 'lucide-react';
 import { Language } from '../lib/translations';
 import { Product, CartItem } from '../lib/types';
@@ -23,6 +25,10 @@ import benedictImg from '../assets/images/recipe_patongko_benedict_1796327970016
 import oatBowlImg from '../assets/images/recipe_soymilk_oat_bowl_1796327969551.jpg';
 import frenchToastImg from '../assets/images/recipe_patongko_french_toast_1796327970423.jpg';
 import gingerParfaitImg from '../assets/images/ginger_tea_tofu_1792924697834.jpg';
+import toastImg from '../assets/images/toast_sweet_thai_1792924698365.jpg';
+import freshmilkImg from '../assets/images/freshmilk_cup_1792924697554.jpg';
+import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
+import patongkoImg from '../assets/images/patongko_crispy_1792924696894.jpg';
 
 interface RecipeIngredient {
   baseQty?: number;
@@ -32,8 +38,15 @@ interface RecipeIngredient {
   nameEn: string;
 }
 
+interface FloatingBadgeSpec {
+  emoji: string;
+  th: string;
+  en: string;
+}
+
 interface RecipeDefinition {
   id: string;
+  code: string;
   tag: 'patongko' | 'soymilk';
   image: string;
   prepMinutes: number;
@@ -44,6 +57,7 @@ interface RecipeDefinition {
   titleEn: string;
   subtitleTh: string;
   subtitleEn: string;
+  floatingIngredients: FloatingBadgeSpec[];
   featuredProductIds: string[];
   ingredients: RecipeIngredient[];
   stepsTh: string[];
@@ -76,6 +90,7 @@ function formatScaledQuantity(value: number): string {
 const BREAKFAST_RECIPES: RecipeDefinition[] = [
   {
     id: 'patongko-benedict',
+    code: 'RCP-01',
     tag: 'patongko',
     image: benedictImg,
     prepMinutes: 8,
@@ -86,6 +101,11 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
     titleEn: 'Crispy Pa Thong Ko Eggs Benedict',
     subtitleTh: 'นำปาท่องโก๋สะบัดน้ำมันมาอบอุ่นแทนอิงลิชมัฟฟิน ท็อปไข่ลวกเยิ้มๆ ราดสังขยาใบเตยและโหระพา',
     subtitleEn: 'Swap English muffins for golden oil-spun Pa Thong Ko halves topped with poached eggs, Thai basil, and warm pandan kaya drizzle.',
+    floatingIngredients: [
+      { emoji: '🥐', th: 'ปาท่องโก๋กรอบ', en: 'Crispy Cruller' },
+      { emoji: '🌿', th: 'สังขยาใบเตย', en: 'Pandan Kaya' },
+      { emoji: '🥚', th: 'ไข่ลวกเยิ้ม', en: 'Poached Eggs' },
+    ],
     featuredProductIds: ['snack-1', 'sauce-2', 'soymilk-1'],
     ingredients: [
       {
@@ -134,6 +154,7 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
   },
   {
     id: 'soymilk-oat-bowl',
+    code: 'RCP-02',
     tag: 'soymilk',
     image: oatBowlImg,
     prepMinutes: 6,
@@ -144,6 +165,11 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
     titleEn: 'Black Sesame Soy Milk Oat & Mango Bowl',
     subtitleTh: 'อาหารเช้าโปรตีนพืชสูง ต้มข้าวโอ๊ตและเมล็ดเจียในน้ำเต้าหู้คั้นสดจนหอมข้น ท็อปมะม่วงสุกเชียงใหม่',
     subtitleEn: 'A velvety plant-protein morning porridge simmered in pure soy milk & roasted black sesame, finished with sweet Thai mango.',
+    floatingIngredients: [
+      { emoji: '🖤', th: 'งาดำคั่วบด', en: 'Black Sesame' },
+      { emoji: '🥭', th: 'มะม่วงสุก', en: 'Thai Mango' },
+      { emoji: '🌾', th: 'โอ๊ต & แมงลัก', en: 'Oats & Basil' },
+    ],
     featuredProductIds: ['soymilk-4', 'soymilk-1', 'topping-1'],
     ingredients: [
       {
@@ -195,6 +221,7 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
   },
   {
     id: 'patongko-french-toast',
+    code: 'RCP-03',
     tag: 'patongko',
     image: frenchToastImg,
     prepMinutes: 7,
@@ -205,6 +232,11 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
     titleEn: 'Pa Thong Ko Condensed-Milk Crunch Bites',
     subtitleTh: 'หั่นปาท่องโก๋เป็นลูกเต๋า คลุกไข่ผสมน้ำเต้าหู้เล็กน้อยแล้วจี่กระทะเนย ทานคู่ลาเต้งาดำร้อน',
     subtitleEn: 'Bite-sized Pa Thong Ko soaked briefly in soy milk custard, pan-seared crisp, and finished with condensed milk & peanuts.',
+    floatingIngredients: [
+      { emoji: '🧈', th: 'เนยสดจี่กระทะ', en: 'Seared Butter' },
+      { emoji: '🍯', th: 'นมข้นหวาน', en: 'Sweet Milk Dip' },
+      { emoji: '🥜', th: 'ถั่วลิสงคั่ว', en: 'Roasted Peanuts' },
+    ],
     featuredProductIds: ['snack-1', 'sauce-1', 'soymilk-4'],
     ingredients: [
       {
@@ -256,6 +288,7 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
   },
   {
     id: 'ginger-douhua-parfait',
+    code: 'RCP-04',
     tag: 'soymilk',
     image: gingerParfaitImg,
     prepMinutes: 5,
@@ -266,6 +299,11 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
     titleEn: 'Warm Ginger Douhua & Crispy Cruller Parfait',
     subtitleTh: 'จับคู่เต้าฮวยน้ำขิงเนื้อเนียนกับข้าวบาร์เลย์และปาท่องโก๋หั่นเต๋าอบกรอบ อุ่นท้องตื่นสดใสยามเช้า',
     subtitleEn: 'Silky ginger-syrup tofu pudding layered with wholesome pearl barley, basil seeds, and crisp toasted Pa Thong Ko croutons.',
+    floatingIngredients: [
+      { emoji: '🫚', th: 'น้ำขิงแก่เผ็ดร้อน', en: 'Aged Ginger' },
+      { emoji: '🍮', th: 'เต้าฮวยเนื้อเนียน', en: 'Silky Douhua' },
+      { emoji: '🌾', th: 'ข้าวบาร์เลย์', en: 'Pearl Barley' },
+    ],
     featuredProductIds: ['ginger-3', 'topping-3', 'snack-1'],
     ingredients: [
       {
@@ -301,7 +339,314 @@ const BREAKFAST_RECIPES: RecipeDefinition[] = [
       'Finish with crisp Pa Thong Ko croutons right before eating for hot-and-crunchy contrast.',
     ],
   },
+  {
+    id: 'charcoal-kaya-toast-set',
+    code: 'RCP-05',
+    tag: 'patongko',
+    image: toastImg,
+    prepMinutes: 6,
+    servings: 2,
+    badgeTh: 'เตาถ่านหอมกรุ่นวัวลาย',
+    badgeEn: 'Charcoal Street Classic',
+    titleTh: 'ปังปิ้งเตาถ่านสังขยาใบเตย & นมสดต้ม',
+    titleEn: 'Charcoal Pandan Kaya Toast & Boiled Milk Set',
+    subtitleTh: 'ขนมปังปิ้งเนยฉ่ำกรอบนอกนุ่มใน ปาดสังขยาใบเตยอุ่นๆ เสิร์ฟคู่นมโคสดต้มร้อน 100% แบบฉบับวัวลาย',
+    subtitleEn: 'Crisp charcoal-grilled butter toast slathered with aromatic pandan custard and served beside steaming 100% boiled farm milk.',
+    floatingIngredients: [
+      { emoji: '🍞', th: 'ปังปิ้งเตาถ่าน', en: 'Charcoal Toast' },
+      { emoji: '🌿', th: 'สังขยาใบเตย', en: 'Pandan Custard' },
+      { emoji: '🥛', th: 'นมสดต้มแท้', en: 'Boiled Fresh Milk' },
+    ],
+    featuredProductIds: ['toast-1', 'sauce-2', 'milk-1'],
+    ingredients: [
+      {
+        baseQty: 2,
+        unitTh: 'แผ่น',
+        unitEn: 'slices',
+        nameTh: 'ปังปิ้งเนยนมน้ำตาลวันชัย',
+        nameEn: 'Wanchai Charcoal Butter Milk Toast',
+      },
+      {
+        baseQty: 3,
+        unitTh: 'ช้อนโต๊ะ',
+        unitEn: 'tbsp',
+        nameTh: 'สังขยาใบเตยสดวันชัย',
+        nameEn: 'Wanchai Fresh Pandan Custard Dip',
+      },
+      {
+        baseQty: 2,
+        unitTh: 'แก้ว',
+        unitEn: 'cups',
+        nameTh: 'นมสดต้มร้อน 100%',
+        nameEn: 'Steaming Wanchai Boiled Fresh Milk',
+      },
+      {
+        baseQty: 1,
+        unitTh: 'ช้อนชา',
+        unitEn: 'tsp',
+        nameTh: 'เนยเค็มแท้อุณหภูมิห้อง (สำหรับปาดเพิ่ม)',
+        nameEn: 'Soft salted butter pats for melting',
+      },
+    ],
+    stepsTh: [
+      'อุ่นขนมปังปิ้งบนกระทะแห้งหรือเตาปิ้งไฟอ่อน 60 วินาทีให้ขอบกรอบสีทอง',
+      'วางเนยเค็มชิ้นบางลงตรงกลางให้ละลายซึม แล้วปาดสังขยาใบเตยหนาๆ ด้านบน',
+      'หั่นทแยงมุมเป็นชิ้นสี่เหลี่ยม จิ้มทานคู่นมสดต้มร้อนหอมละมุนทันที',
+    ],
+    stepsEn: [
+      'Re-crisp the butter toast for 60 seconds in a dry skillet until edges turn golden.',
+      'Press a thin pat of salted butter over the warm crumb and swirl generous pandan custard on top.',
+      'Slice into neat breakfast triangles and enjoy dipped into hot boiled fresh milk.',
+    ],
+  },
+  {
+    id: 'thai-tea-boba-float',
+    code: 'RCP-06',
+    tag: 'soymilk',
+    image: freshmilkImg,
+    prepMinutes: 5,
+    servings: 1,
+    badgeTh: 'ท็อปปิ้งหนึบคู่หูยอดนิยม',
+    badgeEn: 'Chewy Boba & Jelly Combo',
+    titleTh: 'ชาไทยนมสดไข่มุก & เฉาก๊วยทูโทน',
+    titleEn: 'Creamy Thai Tea Boba & Grass Jelly Float',
+    subtitleTh: 'ชงชาไทยนมสดแท้เข้มข้นซ้อนเลเยอร์เฉาก๊วยเนื้อเด้งและไข่มุกเหนียวนุ่ม หวานเย็นชื่นใจเหมือนหน้าร้าน',
+    subtitleEn: 'A café-grade two-tone iced Thai milk tea layered over bouncy grass jelly cubes and chewy black tapioca boba pearls.',
+    floatingIngredients: [
+      { emoji: '🧋', th: 'ชาไทยนมสด', en: 'Thai Tea Milk' },
+      { emoji: '⚫', th: 'ไข่มุกหนึบ', en: 'Boba Pearls' },
+      { emoji: '🧊', th: 'เฉาก๊วยเด้ง', en: 'Herb Grass Jelly' },
+    ],
+    featuredProductIds: ['milk-8', 'topping-6', 'topping-8'],
+    ingredients: [
+      {
+        baseQty: 1,
+        unitTh: 'แก้ว',
+        unitEn: 'cup',
+        nameTh: 'ชาไทยนมสดวันชัย (เย็น)',
+        nameEn: 'Wanchai Thai Tea Fresh Milk (Cold)',
+      },
+      {
+        baseQty: 2,
+        unitTh: 'ช้อนโต๊ะ',
+        unitEn: 'tbsp',
+        nameTh: 'ไข่มุกสีดำต้มสุกวันชัย',
+        nameEn: 'Wanchai Chewy Tapioca Boba Pearls',
+      },
+      {
+        baseQty: 2,
+        unitTh: 'ช้อนโต๊ะ',
+        unitEn: 'tbsp',
+        nameTh: 'เฉาก๊วยเนื้อเด้งหั่นเต๋าวันชัย',
+        nameEn: 'Wanchai Chinese Herb Grass Jelly Cubes',
+      },
+      {
+        baseQty: 1,
+        unitTh: 'ถ้วย',
+        unitEn: 'cup',
+        nameTh: 'น้ำแข็งเกล็ดละเอียดสำหรับจัดชั้น',
+        nameEn: 'Crushed ice for clean drink layering',
+      },
+    ],
+    stepsTh: [
+      'ตักไข่มุกและเฉาก๊วยวางรองก้นแก้วใสให้เห็นชั้นทูโทนสวยงาม',
+      'เติมน้ำแข็งเกล็ดให้เต็ม 3/4 แก้ว แล้วค่อยๆ รินชาไทยนมสดเย็นผ่านหลังช้อน',
+      'คนเบาๆ ก่อนดูดเพื่อให้ความหอมชาไทยเคลือบไข่มุกและเฉาก๊วยทั่วทุกคำ',
+    ],
+    stepsEn: [
+      'Spoon boba pearls and grass jelly cubes evenly into the base of a tall clear glass.',
+      'Fill three-quarters with crushed ice, then slowly pour chilled Thai tea over the back of a spoon.',
+      'Give a gentle swirl before sipping so the creamy tea coats every chewy pearl.',
+    ],
+  },
+  {
+    id: 'matcha-soymilk-sago',
+    code: 'RCP-07',
+    tag: 'soymilk',
+    image: soymilkImg,
+    prepMinutes: 6,
+    servings: 1,
+    badgeTh: 'ไฟเบอร์สูง สดชื่นยามบ่าย',
+    badgeEn: 'High-Fiber Tea Fusion',
+    titleTh: 'น้ำเต้าหู้ชาเขียว & ธัญพืชสาคูบาร์เลย์',
+    titleEn: 'Matcha Soymilk Latte with Sago & Barley',
+    subtitleTh: 'ผสานความหอมชาเขียวกับน้ำเต้าหู้คั้นสด เพิ่มเท็กซ์เจอร์เคี้ยวเพลินด้วยสาคูใสและข้าวบาร์เลย์อิ่มท้อง',
+    subtitleEn: 'Earthy green tea meets silky homemade soy milk, finished with translucent sago pearls and nutty boiled pearl barley.',
+    floatingIngredients: [
+      { emoji: '🍵', th: 'ชาเขียวเต้าหู้', en: 'Matcha Soymilk' },
+      { emoji: '⚪', th: 'สาคูต้มใส', en: 'Translucent Sago' },
+      { emoji: '🌾', th: 'บาร์เลย์นุ่ม', en: 'Boiled Barley' },
+    ],
+    featuredProductIds: ['soymilk-7', 'topping-2', 'topping-3'],
+    ingredients: [
+      {
+        baseQty: 1,
+        unitTh: 'แก้ว',
+        unitEn: 'cup',
+        nameTh: 'น้ำเต้าหู้ชาเขียววันชัย',
+        nameEn: 'Wanchai Green Tea Soymilk',
+      },
+      {
+        baseQty: 2,
+        unitTh: 'ช้อนโต๊ะ',
+        unitEn: 'tbsp',
+        nameTh: 'สาคูต้มสุกเม็ดใสวันชัย',
+        nameEn: 'Wanchai Translucent Sago topping',
+      },
+      {
+        baseQty: 2,
+        unitTh: 'ช้อนโต๊ะ',
+        unitEn: 'tbsp',
+        nameTh: 'ข้าวบาร์เลย์ต้มสุกวันชัย',
+        nameEn: 'Wanchai Wholesome Pearl Barley',
+      },
+    ],
+    stepsTh: [
+      'เรียงสาคูและข้าวบาร์เลย์ลงในแก้วหรือถ้วยทรงสูง (ทานได้ทั้งแบบร้อนและเย็น)',
+      'เขย่าน้ำเต้าหู้ชาเขียวให้ฟองเนียนละเอียดแล้วเททับธัญพืชช้าๆ',
+      'เสิร์ฟพร้อมช้อนยาวสำหรับตักธัญพืชเคี้ยวหนึบสลับจิบชาเขียวหอมละมุน',
+    ],
+    stepsEn: [
+      'Layer tender sago and nutty pearl barley in a warm mug or chilled tumbler.',
+      'Whisk or shake Green Tea Soymilk briefly for a light froth, then pour gently over the grains.',
+      'Serve with a long spoon to scoop sweet grains alongside every refreshing sip.',
+    ],
+  },
+  {
+    id: 'chocolate-dipper-platter',
+    code: 'RCP-08',
+    tag: 'patongko',
+    image: patongkoImg,
+    prepMinutes: 5,
+    servings: 3,
+    badgeTh: 'ปาร์ตี้เด็ก & ผู้ใหญ่ถูกใจ',
+    badgeEn: 'Kid & Family Party Board',
+    titleTh: 'ชุดปาท่องโก๋ดิปช็อกโกแลต & แยมสตรอเบอรี่',
+    titleEn: 'Family Pa Thong Ko Chocolate & Berry Platter',
+    subtitleTh: 'จัดปาท่องโก๋ทอดกรอบสีทองเป็นกระเช้าทานเล่น เสิร์ฟคู่ซอสช็อกโกแลตเข้มข้นและสตรอเบอรี่เปรี้ยวหวาน',
+    subtitleEn: 'A joyful shareable morning platter pairing crisp warm Pa Thong Ko sticks with glossy dark chocolate and bright strawberry dippers.',
+    floatingIngredients: [
+      { emoji: '🥢', th: 'ปาท่องโก๋ 6 ตัว', en: '6× Crisp Crullers' },
+      { emoji: '🍫', th: 'ดิปช็อกโกแลต', en: 'Chocolate Sauce' },
+      { emoji: '🍓', th: 'ดิปสตรอเบอรี่', en: 'Strawberry Jam' },
+    ],
+    featuredProductIds: ['snack-1', 'sauce-3', 'sauce-4'],
+    ingredients: [
+      {
+        baseQty: 6,
+        unitTh: 'ตัว',
+        unitEn: 'pcs',
+        nameTh: 'ปาท่องโก๋ทอดกรอบวันชัย (ฉีกเป็นแท่งยาว)',
+        nameEn: 'Wanchai Pa Thong Ko (split into dipping sticks)',
+      },
+      {
+        baseQty: 1,
+        unitTh: 'ถ้วย',
+        unitEn: 'cup',
+        nameTh: 'ซอสช็อกโกแลตเข้มข้นวันชัย',
+        nameEn: 'Wanchai Rich Chocolate Sauce',
+      },
+      {
+        baseQty: 1,
+        unitTh: 'ถ้วย',
+        unitEn: 'cup',
+        nameTh: 'ซอสสตรอเบอรี่ผลไม้วันชัย',
+        nameEn: 'Wanchai Sweet-Tangy Strawberry Sauce',
+      },
+    ],
+    stepsTh: [
+      'อุ่นปาท่องโก๋ให้กรอบฟู แล้วฉีกแบ่งครึ่งตามแนวตั้งให้จับจิ้มง่ายสำหรับทุกคน',
+      'จัดซอสช็อกโกแลตและซอสสตรอเบอรี่ลงถ้วยดิปคู่กันกลางถาดไม้',
+      'วางปาท่องโก๋ล้อมรอบถ้วยซอส เสิร์ฟทันทีขณะยังอุ่นกรอบ',
+    ],
+    stepsEn: [
+      'Warm the Pa Thong Ko until crisp, then tear lengthwise into easy handheld dipping sticks.',
+      'Set bowls of rich Chocolate and bright Strawberry sauces in the center of a sharing platter.',
+      'Fan the warm cruller sticks around both dips and enjoy fresh off the tray.',
+    ],
+  },
 ];
+
+interface TiltRecipeCardProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+const TiltRecipeCard: React.FC<TiltRecipeCardProps> = ({ children, className = '' }) => {
+  const cardRef = useRef<HTMLElement | null>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const [canTilt, setCanTilt] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const fineHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const evaluate = () => setCanTilt(fineHover.matches && !reducedMotion.matches);
+    evaluate();
+    fineHover.addEventListener('change', evaluate);
+    reducedMotion.addEventListener('change', evaluate);
+    return () => {
+      fineHover.removeEventListener('change', evaluate);
+      reducedMotion.removeEventListener('change', evaluate);
+    };
+  }, []);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (!canTilt || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const ry = (px - 0.5) * 7.5;
+    const rx = (0.5 - py) * 7.5;
+    setTilt({
+      rx: Number(rx.toFixed(2)),
+      ry: Number(ry.toFixed(2)),
+      gx: Math.round(px * 100),
+      gy: Math.round(py * 100),
+      active: true,
+    });
+  };
+
+  const handleMouseLeave = () => {
+    if (!tilt.active) return;
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  };
+
+  return (
+    <article
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={
+        canTilt
+          ? {
+              transform: tilt.active
+                ? `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(-6px) scale3d(1.01, 1.01, 1.01)`
+                : 'perspective(1100px) rotateX(0deg) rotateY(0deg) translateY(0px) scale3d(1, 1, 1)',
+              transition: tilt.active
+                ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease'
+                : 'transform 520ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 450ms ease',
+              transformStyle: 'preserve-3d',
+              willChange: 'transform',
+            }
+          : undefined
+      }
+      className={`${className} relative`}
+    >
+      {canTilt && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 rounded-3xl transition-opacity duration-300"
+          style={{
+            opacity: tilt.active ? 1 : 0,
+            background: `radial-gradient(460px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.18), transparent 60%)`,
+          }}
+        />
+      )}
+      {children}
+    </article>
+  );
+};
 
 interface RecipesSectionProps {
   lang: Language;
@@ -324,6 +669,7 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
   const [expandedRecipeId, setExpandedRecipeId] = useState<string>(BREAKFAST_RECIPES[0].id);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [addedBundleId, setAddedBundleId] = useState<string | null>(null);
+  const [printRecipe, setPrintRecipe] = useState<RecipeDefinition | null>(null);
   const bundleTimerRef = useRef<number | null>(null);
   const [servingsByRecipe, setServingsByRecipe] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
@@ -339,9 +685,21 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!printRecipe) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPrintRecipe(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [printRecipe]);
+
   const filteredRecipes = BREAKFAST_RECIPES.filter((r) =>
     filter === 'all' ? true : r.tag === filter
   );
+
+  const patongkoCount = BREAKFAST_RECIPES.filter((r) => r.tag === 'patongko').length;
+  const soymilkCount = BREAKFAST_RECIPES.filter((r) => r.tag === 'soymilk').length;
 
   const toggleStep = (recipeId: string, stepIndex: number) => {
     triggerHaptic('light');
@@ -385,6 +743,28 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
     }
   };
 
+  // Compute live scaled values for the active Print Recipe receipt modal
+  const printServings = printRecipe
+    ? servingsByRecipe[printRecipe.id] ?? printRecipe.servings
+    : 1;
+  const printScaleFactor = printRecipe ? printServings / printRecipe.servings : 1;
+  const printPackMultiplier = Math.max(1, Math.ceil(printScaleFactor));
+  const printPrepMinutes = printRecipe
+    ? Math.max(
+        printRecipe.prepMinutes,
+        Math.round(
+          printRecipe.prepMinutes + Math.max(0, printServings - printRecipe.servings) * 1.5
+        )
+      )
+    : 0;
+  const printLinkedProducts = printRecipe
+    ? resolveProducts(printRecipe.featuredProductIds)
+    : [];
+  const printBundleCost = printLinkedProducts.reduce(
+    (sum, prod) => sum + prod.price * printPackMultiplier,
+    0
+  );
+
   return (
     <section className="space-y-6" aria-labelledby="recipes-section-heading">
       {/* Header Banner */}
@@ -404,17 +784,29 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {lang === 'th'
-              ? 'ปรับจำนวนเสิร์ฟเพื่อให้เครื่องคำนวณวัตถุดิบปรับสัดส่วนให้อัตโนมัติ พร้อมสั่งชุดวัตถุดิบจากหน้าร้านได้ทันที'
-              : 'Scale any recipe to your household servings with our live ingredient calculator, and add scaled store packs in one tap.'}
+              ? 'ปรับจำนวนเสิร์ฟเพื่อให้เครื่องคำนวณวัตถุดิบปรับสัดส่วนให้อัตโนมัติ พร้อมพิมพ์ใบสูตรสไตล์สลิปครัวและสั่งชุดวัตถุดิบได้ทันที'
+              : 'Scale any recipe with our live ingredient calculator, print a clean kitchen receipt slip, and order fresh ingredient packs in one tap.'}
           </p>
         </div>
 
         {/* Filter Controls */}
-        <div className="flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-900/80 p-1.5 rounded-2xl border border-slate-200/70 dark:border-white/10 self-start lg:self-auto">
+        <div className="flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-900/80 p-1.5 rounded-2xl border border-slate-200/70 dark:border-white/10 self-start lg:self-auto flex-wrap">
           {[
-            { id: 'all' as const, labelTh: 'ทั้งหมด', labelEn: 'All Recipes' },
-            { id: 'patongko' as const, labelTh: 'ปาท่องโก๋', labelEn: 'Pa Thong Ko' },
-            { id: 'soymilk' as const, labelTh: 'น้ำเต้าหู้', labelEn: 'Soy Milk' },
+            {
+              id: 'all' as const,
+              labelTh: `ทั้งหมด (${BREAKFAST_RECIPES.length})`,
+              labelEn: `All Recipes (${BREAKFAST_RECIPES.length})`,
+            },
+            {
+              id: 'patongko' as const,
+              labelTh: `ปาท่องโก๋ & ปังปิ้ง (${patongkoCount})`,
+              labelEn: `Pa Thong Ko & Toast (${patongkoCount})`,
+            },
+            {
+              id: 'soymilk' as const,
+              labelTh: `น้ำเต้าหู้ & เครื่องดื่ม (${soymilkCount})`,
+              labelEn: `Soy Milk & Drinks (${soymilkCount})`,
+            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -423,7 +815,7 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                 triggerHaptic('light');
                 setFilter(tab.id);
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer tabular-nums ${
                 filter === tab.id
                   ? 'bg-rose-500 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -464,11 +856,11 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
           );
 
           return (
-            <article
+            <TiltRecipeCard
               key={recipe.id}
-              className="group liquid-glass-card rounded-3xl overflow-hidden flex flex-col justify-between transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-rose-500/10"
+              className="group liquid-glass-card rounded-3xl overflow-hidden flex flex-col justify-between hover:shadow-2xl hover:shadow-rose-500/12"
             >
-              {/* Dish Photography with Smooth Hover Zoom & Subtle Floating Badges */}
+              {/* Dish Photography with 3D Hover Zoom & Floating Ingredient Badges */}
               <div className="relative aspect-[4/3] bg-slate-100 dark:bg-slate-950 overflow-hidden">
                 <img
                   src={recipe.image}
@@ -477,21 +869,36 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-108 will-change-transform"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-slate-950/15 pointer-events-none transition-opacity duration-500 group-hover:opacity-90" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-950/30 to-slate-950/15 pointer-events-none transition-opacity duration-500 group-hover:opacity-90" />
 
-                {/* Floating Corner Badges */}
+                {/* Top Corner Floating Badges */}
                 <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 pointer-events-none z-10">
-                  <div className="animate-float-gentle px-3 py-1.5 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-white/20 text-white text-[11px] font-black flex items-center gap-1.5 shadow-lg transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
+                  <div className="animate-float-gentle px-3 py-1.5 rounded-2xl bg-slate-950/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-black flex items-center gap-1.5 shadow-lg transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                     <Flame className="w-3.5 h-3.5 text-amber-400" />
                     <span>{lang === 'th' ? recipe.badgeTh : recipe.badgeEn}</span>
                   </div>
 
-                  <div className="animate-float-gentle-delayed px-2.5 py-1.5 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-white/40 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-black tabular-nums flex items-center gap-1 shadow-lg transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
+                  <div className="animate-float-gentle-delayed px-2.5 py-1.5 rounded-2xl bg-white/92 dark:bg-slate-900/92 backdrop-blur-md border border-white/50 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-black tabular-nums flex items-center gap-1 shadow-lg transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                     <Clock className="w-3.5 h-3.5 text-rose-500" />
                     <span>
                       {scaledPrepMinutes} {lang === 'th' ? 'นาที' : 'min'}
                     </span>
                   </div>
+                </div>
+
+                {/* Floating Ingredient Badges (Staggered Right Stack on Hero Photo) */}
+                <div className="hidden sm:flex flex-col items-end gap-1.5 absolute right-3.5 bottom-16 z-10 pointer-events-none">
+                  {recipe.floatingIngredients.map((fi, idx) => (
+                    <span
+                      key={fi.en}
+                      className={`${
+                        idx % 2 === 0 ? 'animate-float-gentle' : 'animate-float-gentle-delayed'
+                      } px-2.5 py-1 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/20 text-white text-[10px] font-extrabold shadow-md flex items-center gap-1.5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-x-1`}
+                    >
+                      <span aria-hidden="true">{fi.emoji}</span>
+                      <span>{lang === 'th' ? fi.th : fi.en}</span>
+                    </span>
+                  ))}
                 </div>
 
                 {/* Bottom Overlay Metadata & Title */}
@@ -792,12 +1199,12 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                   </div>
                 </div>
 
-                {/* Bundle Add to Cart Footer */}
-                <div className="pt-3 border-t border-slate-200/60 dark:border-white/10 flex items-center gap-2">
+                {/* Bundle Add to Cart & Print Recipe Receipt Footer */}
+                <div className="pt-3 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleAddBundle(recipe, currentServings)}
-                    className={`flex-1 min-h-[42px] px-4 py-2.5 rounded-2xl font-black text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer shadow-md tabular-nums ${
+                    className={`flex-1 min-w-[175px] min-h-[42px] px-4 py-2.5 rounded-2xl font-black text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer shadow-md tabular-nums ${
                       addedBundleId === recipe.id
                         ? 'bg-emerald-500 text-white shadow-emerald-500/20'
                         : 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
@@ -823,6 +1230,20 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                       </>
                     )}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setPrintRecipe(recipe);
+                    }}
+                    className="min-h-[42px] px-3.5 rounded-2xl bg-slate-900 dark:bg-white hover:opacity-90 text-white dark:text-slate-900 font-black text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-xs"
+                    title={lang === 'th' ? 'พิมพ์ใบสูตรสไตล์สลิปครัว' : 'Open printer-friendly recipe receipt'}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{lang === 'th' ? 'พิมพ์ใบสูตร' : 'Print Recipe'}</span>
+                  </button>
+
                   {linkedProducts[0] && (
                     <button
                       type="button"
@@ -830,7 +1251,7 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                         triggerHaptic('light');
                         onBrowseCatalogProduct(linkedProducts[0]);
                       }}
-                      className="min-h-[42px] px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[42px] px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <span>{lang === 'th' ? 'ดูเมนู' : 'Catalog'}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -838,10 +1259,175 @@ export const RecipesSection: React.FC<RecipesSectionProps> = ({
                   )}
                 </div>
               </div>
-            </article>
+            </TiltRecipeCard>
           );
         })}
       </div>
+
+      {/* Printer-Friendly Thermal Receipt Recipe Modal */}
+      {printRecipe && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="print-receipt-title"
+          onClick={() => setPrintRecipe(null)}
+        >
+          <div
+            className="w-full max-w-md space-y-3 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Thermal Paper Slip */}
+            <div className="print-receipt-sheet bg-[#fffdf8] text-slate-900 rounded-2xl shadow-2xl border border-slate-200 p-6 font-mono text-xs leading-relaxed">
+              {/* Receipt Brand Header */}
+              <div className="text-center space-y-1 pb-3 border-b-2 border-dashed border-slate-300">
+                <p className="text-[10px] font-black tracking-[0.2em] uppercase text-slate-500">
+                  ★ WANCHAI KITCHEN SLIP ★
+                </p>
+                <h3
+                  id="print-receipt-title"
+                  className="text-base font-black tracking-tight text-slate-900"
+                >
+                  {lang === 'th'
+                    ? 'วันชัย น้ำเต้าหู้ & ปาท่องโก๋'
+                    : 'WANCHAI SOYMILK & PA THONG KO'}
+                </h3>
+                <p className="text-[11px] text-slate-600">
+                  {lang === 'th'
+                    ? 'วัวลาย ซอย 2 · อ.เมือง เชียงใหม่'
+                    : 'Wua Lai Soi 2 · Chiang Mai'}
+                </p>
+              </div>
+
+              {/* Recipe Meta Row */}
+              <div className="py-3 border-b border-dashed border-slate-300 space-y-1.5">
+                <p className="font-sans font-black text-sm text-slate-900 leading-snug">
+                  {lang === 'th' ? printRecipe.titleTh : printRecipe.titleEn}
+                </p>
+                <div className="grid grid-cols-2 gap-y-1 text-[11px] text-slate-600 tabular-nums pt-0.5">
+                  <span>
+                    {lang === 'th' ? 'รหัสสูตร:' : 'RECIPE ID:'}{' '}
+                    <strong className="text-slate-900">{printRecipe.code}</strong>
+                  </span>
+                  <span className="text-right">
+                    {lang === 'th' ? 'เวลาเตรียม:' : 'PREP TIME:'}{' '}
+                    <strong className="text-slate-900">
+                      {printPrepMinutes} {lang === 'th' ? 'นาที' : 'MIN'}
+                    </strong>
+                  </span>
+                  <span>
+                    {lang === 'th' ? 'สัดส่วนเสิร์ฟ:' : 'SERVINGS:'}{' '}
+                    <strong className="text-slate-900">
+                      {printServings} {lang === 'th' ? 'ที่' : 'SRV'}
+                      {printServings !== printRecipe.servings
+                        ? ` (×${Number(printScaleFactor.toFixed(1))})`
+                        : ''}
+                    </strong>
+                  </span>
+                  <span className="text-right">
+                    {new Date().toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                </div>
+              </div>
+
+              {/* Scaled Ingredients Receipt Lines */}
+              <div className="py-3 border-b border-dashed border-slate-300 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  <span>{lang === 'th' ? 'วัตถุดิบ (INGREDIENTS)' : 'INGREDIENTS'}</span>
+                  <span>{lang === 'th' ? 'ปริมาณ' : 'QTY'}</span>
+                </div>
+                <ul className="space-y-1.5">
+                  {printRecipe.ingredients.map((ing, idx) => {
+                    const hasQty = typeof ing.baseQty === 'number';
+                    const scaledQty = hasQty
+                      ? formatScaledQuantity((ing.baseQty || 0) * printScaleFactor)
+                      : null;
+                    const unit = lang === 'th' ? ing.unitTh : ing.unitEn;
+                    const name = lang === 'th' ? ing.nameTh : ing.nameEn;
+
+                    return (
+                      <li key={idx} className="flex items-baseline justify-between gap-3 text-[11px]">
+                        <span className="font-sans text-slate-800">
+                          [ ] {name}
+                        </span>
+                        <span className="font-black text-slate-900 tabular-nums whitespace-nowrap shrink-0">
+                          {scaledQty ? `${scaledQty} ${unit}` : lang === 'th' ? 'ตามชอบ' : 'to taste'}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              {/* Numbered Cooking Steps */}
+              <div className="py-3 border-b border-dashed border-slate-300 space-y-2">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  {lang === 'th' ? 'ขั้นตอนการทำ (COOKING STEPS)' : 'COOKING STEPS'}
+                </p>
+                <ol className="space-y-2 font-sans text-[11px] text-slate-800">
+                  {(lang === 'th' ? printRecipe.stepsTh : printRecipe.stepsEn).map((st, idx) => (
+                    <li key={idx} className="flex items-start gap-2 leading-snug">
+                      <span className="font-mono font-black text-slate-900 shrink-0">
+                        [ ] {idx + 1}.
+                      </span>
+                      <span>{st}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {/* Bundle Summary & Barcode Footer */}
+              <div className="pt-3 space-y-2 text-center">
+                <div className="flex items-center justify-between text-[11px] font-black text-slate-900 tabular-nums">
+                  <span>
+                    {lang === 'th'
+                      ? `ชุดวัตถุดิบหน้าร้าน (${printPackMultiplier}×)`
+                      : `SHOP BUNDLE (${printPackMultiplier}×)`}
+                  </span>
+                  <span>฿{printBundleCost}</span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pt-1 font-mono text-[10px] tracking-[0.22em] text-slate-400 select-none"
+                >
+                  ||| || |||| | ||| || ||| ||
+                </div>
+                <p className="text-[10px] text-slate-500">
+                  {lang === 'th'
+                    ? 'เปิดทุกวัน · เช้า 06:00–11:00 | เย็น 16:00–22:00'
+                    : 'Daily · Morning 06:00–11:00 | Evening 16:00–22:00'}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Screen Controls (Hidden on Print) */}
+            <div className="no-print flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  window.print();
+                }}
+                className="flex-1 min-h-[46px] px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xl cursor-pointer active:scale-95 transition-all"
+              >
+                <Printer className="w-4 h-4" />
+                <span>{lang === 'th' ? 'สั่งพิมพ์ / บันทึก PDF' : 'Print Receipt / Save PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrintRecipe(null)}
+                className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+              >
+                <X className="w-4 h-4" />
+                <span>{lang === 'th' ? 'ปิด' : 'Close'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
