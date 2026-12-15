@@ -5,7 +5,7 @@ import {
   Heart, ArrowRight, LogIn, LogOut, Clock,
   Search, X, Camera, MessageSquare, Flame, Settings as SettingsIcon,
   RotateCcw, Filter, Calendar, Download, Menu, FileSpreadsheet,
-  Activity, Smartphone, AlertTriangle, Plus, ChefHat, Check
+  Activity, Smartphone, AlertTriangle, Plus, ChefHat, Check, BellRing
 } from 'lucide-react';
 import { translations, Language } from './lib/translations';
 import { db } from './lib/firebaseMock';
@@ -28,6 +28,7 @@ import { StoreSettingsModal } from './components/StoreSettingsModal';
 import { OrderFeedbackCard } from './components/OrderFeedbackCard';
 import { ProductCard } from './components/ProductCard';
 import { CategoryDropdown } from './components/CategoryDropdown';
+import { BackToTopButton } from './components/BackToTopButton';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
 import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
@@ -38,6 +39,17 @@ import {
   getKitchenWindowStatus,
 } from './lib/smartAgent';
 import { getStoreSettings } from './lib/storeSettings';
+import { formatSelectedToppings } from './lib/toppings';
+import {
+  getPushPermissionState,
+  isFcmPushEnabled,
+  enableOrderPushNotifications,
+  disableOrderPushNotifications,
+  notifyOrderPreparingToReady,
+  subscribeForegroundFcmMessages,
+  sendTestLockScreenAlert,
+  PushPermissionState,
+} from './lib/fcmPush';
 
 const BestSellersPage = lazy(() =>
   import('./components/BestSellersPage').then((m) => ({ default: m.BestSellersPage }))
@@ -105,7 +117,16 @@ function App() {
   const [isHeroModalOpen, setIsHeroModalOpen] = useState<boolean>(false);
 
   // Item customization state (for menu)
-  const [selectedBevOptions, setSelectedBevOptions] = useState<Record<string, { temperature: 'hot' | 'cold', toppings: 'none' | 'with' }>>({});
+  const [selectedBevOptions, setSelectedBevOptions] = useState<
+    Record<string, { temperature: 'hot' | 'cold'; toppings: 'none' | 'with'; selectedToppings?: string[] }>
+  >({});
+
+  // FCM Web Push Notification state
+  const [fcmPushEnabled, setFcmPushEnabled] = useState<boolean>(() => isFcmPushEnabled());
+  const [fcmPermission, setFcmPermission] = useState<PushPermissionState>(() =>
+    getPushPermissionState()
+  );
+  const [fcmBusy, setFcmBusy] = useState<boolean>(false);
 
   // Store Settings Modal state
   const [isStoreSettingsOpen, setIsStoreSettingsOpen] = useState(false);
@@ -130,12 +151,15 @@ function App() {
     const allOrders = await db.collection('orders').get() as Order[];
     const filtered = allOrders.filter(o => o.userId === currentUser.uid);
 
-    // Detect status transitions to trigger in-app toast alerts & audio notification
+    // Detect status transitions to trigger in-app toast alerts, chime & FCM lock-screen push
     filtered.forEach((order) => {
       const prevStatus = previousStatusesRef.current[order.id];
       if (prevStatus && prevStatus !== order.status) {
         if (order.status === 'ready') {
           playOrderReadyChime();
+        }
+        if (prevStatus === 'preparing' && order.status === 'ready') {
+          void notifyOrderPreparingToReady(order, prevStatus, lang);
         }
         setOrderToast({
           id: Math.random().toString(36).substring(2, 9),
@@ -149,7 +173,12 @@ function App() {
     });
 
     setUserOrders(filtered);
-  }, [currentUser]);
+  }, [currentUser, lang]);
+
+  // Subscribe to foreground FCM Web Push messages
+  useEffect(() => {
+    return subscribeForegroundFcmMessages();
+  }, []);
 
   // Load initial data
   useEffect(() => {
@@ -456,8 +485,20 @@ function App() {
     const isBeverageItem =
       liveProduct.isBeverage ||
       ['beverages', 'soymilk', 'milk', 'drinks'].includes(liveProduct.category);
-    const options = isBeverageItem
-      ? selectedBevOptions[liveProduct.id] || { temperature: 'hot', toppings: 'none' }
+    const rawOpt = selectedBevOptions[liveProduct.id] || {
+      temperature: 'hot' as const,
+      toppings: 'none' as const,
+    };
+    const normalizedToppings =
+      rawOpt.toppings === 'with' && rawOpt.selectedToppings?.length
+        ? [...rawOpt.selectedToppings].sort()
+        : undefined;
+    const options: CartItem['options'] | undefined = isBeverageItem
+      ? {
+          temperature: rawOpt.temperature,
+          toppings: rawOpt.toppings,
+          ...(normalizedToppings ? { selectedToppings: normalizedToppings } : {}),
+        }
       : undefined;
 
     setCart((prevCart) => {
@@ -653,18 +694,63 @@ function App() {
     );
   };
 
-  // Handle drink options
-  const handleOptionChange = (productId: string, key: 'temperature' | 'toppings', value: any) => {
+  // Handle drink options & selected toppings
+  const handleOptionChange = (
+    productId: string,
+    key: 'temperature' | 'toppings' | 'selectedToppings',
+    value: 'hot' | 'cold' | 'none' | 'with' | string[]
+  ) => {
     setSelectedBevOptions((prev) => {
       const current = prev[productId] || { temperature: 'hot', toppings: 'none' };
+      if (key === 'toppings' && value === 'none') {
+        return {
+          ...prev,
+          [productId]: {
+            temperature: current.temperature,
+            toppings: 'none',
+            selectedToppings: [],
+          },
+        };
+      }
+      if (key === 'selectedToppings' && Array.isArray(value)) {
+        return {
+          ...prev,
+          [productId]: {
+            ...current,
+            selectedToppings: [...value].sort(),
+          },
+        };
+      }
       return {
         ...prev,
         [productId]: {
           ...current,
-          [key]: value
-        }
+          [key]: value,
+        },
       };
     });
+  };
+
+  const handleToggleProfilePush = async () => {
+    if (fcmBusy) return;
+    setFcmBusy(true);
+    triggerHaptic('light');
+    try {
+      if (fcmPushEnabled) {
+        await disableOrderPushNotifications();
+        setFcmPushEnabled(false);
+        setFcmPermission(getPushPermissionState());
+      } else {
+        const res = await enableOrderPushNotifications();
+        setFcmPermission(res.permission);
+        setFcmPushEnabled(res.ok);
+        if (res.ok) {
+          await sendTestLockScreenAlert(lang);
+        }
+      }
+    } finally {
+      setFcmBusy(false);
+    }
   };
 
   // Render a single product card with live stock + favorite heart toggle + visual badges
@@ -1510,7 +1596,9 @@ function App() {
                                     : lang === 'th' ? 'เย็น' : 'Cold'
                                 }${
                                   fav.options.toppings === 'with'
-                                    ? lang === 'th' ? '+เครื่อง' : '+Toppings'
+                                    ? fav.options.selectedToppings?.length
+                                      ? ` (${formatSelectedToppings(fav.options.selectedToppings, lang)})`
+                                      : lang === 'th' ? '+เครื่อง' : '+Toppings'
                                     : ''
                                 }`
                               : ''}
@@ -2193,6 +2281,77 @@ function App() {
                   </div>
                 </div>
 
+                {/* FCM Web Push Mobile Lock-Screen Alerts Opt-In Banner */}
+                {fcmPermission !== 'unsupported' && (
+                  <div className="liquid-glass-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-emerald-500/20">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div
+                        className={`p-2.5 rounded-2xl shrink-0 ${
+                          fcmPushEnabled
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-rose-500/10 text-rose-500'
+                        }`}
+                      >
+                        <BellRing className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-black text-sm text-slate-900 dark:text-white">
+                          {lang === 'th'
+                            ? 'แจ้งเตือนหน้าจอล็อกมือถือทันทีเมื่ออาหารพร้อม (FCM Web Push)'
+                            : 'Mobile Lock-Screen Order Alerts (FCM Push)'}
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                          {fcmPermission === 'denied'
+                            ? lang === 'th'
+                              ? 'เบราว์เซอร์ปิดกั้นการแจ้งเตือนอยู่ กรุณาอนุญาตในการตั้งค่าเว็บไซต์ของเบราว์เซอร์'
+                              : 'Browser notifications are currently blocked. Enable permissions in your browser site settings.'
+                            : fcmPushEnabled
+                            ? lang === 'th'
+                              ? 'เปิดใช้งานแล้ว: จะแจ้งเตือนทันทีเมื่อสถานะเปลี่ยนจาก "กำลังปรุง" เป็น "พร้อมรับ"'
+                              : 'Active: You will receive instant lock-screen alerts when orders switch from Preparing to Ready.'
+                            : lang === 'th'
+                            ? 'เปิดรับแจ้งเตือนบนมือถือและเดสก์ท็อปเมื่อออเดอร์เปลี่ยนจากกำลังปรุงเป็นพร้อมรับ'
+                            : 'Receive instant mobile lock-screen alerts the moment your order moves from Preparing to Ready.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {fcmPushEnabled && (
+                        <button
+                          type="button"
+                          onClick={() => void sendTestLockScreenAlert(lang)}
+                          className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          {lang === 'th' ? 'ทดสอบแจ้งเตือน' : 'Test Alert'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={fcmBusy}
+                        onClick={handleToggleProfilePush}
+                        className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                          fcmPushEnabled
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20'
+                            : 'bg-rose-500 hover:bg-rose-600 text-white shadow-sm shadow-rose-500/20'
+                        }`}
+                      >
+                        {fcmBusy
+                          ? lang === 'th'
+                            ? 'กำลังตั้งค่า...'
+                            : 'Configuring...'
+                          : fcmPushEnabled
+                          ? lang === 'th'
+                            ? 'เปิดแจ้งเตือนแล้ว'
+                            : 'Push Enabled'
+                          : lang === 'th'
+                          ? 'เปิดแจ้งเตือนมือถือ'
+                          : 'Enable Push Alerts'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* PROFILE TAB 2: 6-MONTH ORDER FREQUENCY TREND & ANALYTICS */}
                 {profileTab === 'trends' && (
                   <div className="duo-split-grid items-start">
@@ -2470,7 +2629,13 @@ function App() {
                                       {item.options && (
                                         <span className="text-[10px] text-rose-500 bg-rose-500/10 px-1.5 py-0.2 rounded font-medium">
                                           {item.options.temperature === 'hot' ? (lang === 'th' ? 'ร้อน' : 'Hot') : (lang === 'th' ? 'เย็น' : 'Cold')}
-                                          {item.options.toppings === 'with' ? (lang === 'th' ? '+เครื่อง' : '+Toppings') : ''}
+                                          {item.options.toppings === 'with'
+                                            ? item.options.selectedToppings?.length
+                                              ? ` · ${formatSelectedToppings(item.options.selectedToppings, lang)}`
+                                              : lang === 'th'
+                                              ? '+เครื่อง'
+                                              : '+Toppings'
+                                            : ''}
                                         </span>
                                       )}
                                     </div>
@@ -2554,6 +2719,9 @@ function App() {
           </span>
         </button>
       )}
+
+      {/* FLOATING BACK TO TOP BUTTON */}
+      <BackToTopButton lang={lang} hasFloatingCart={cart.length > 0} />
 
       {/* ONE-HANDED LIQUID GLASS BOTTOM PRIMARY NAVIGATION DOCK (< lg) */}
       <nav

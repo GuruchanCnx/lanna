@@ -17,6 +17,7 @@ import {
 import { OrderTrackingMap } from './OrderTrackingMap';
 import { PromptPayQRModal } from './PromptPayQRModal';
 import { buildPromptPayPayload, generatePromptPayQrDataUrl } from '../lib/promptpayQr';
+import { formatSelectedToppings } from '../lib/toppings';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -417,9 +418,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             
                             {/* Options description */}
                             {item.options && (
-                              <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5">
+                              <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5 leading-snug">
                                 {item.options.temperature === 'hot' ? t.hot : t.cold}
-                                {item.options.toppings === 'with' ? ` • ${t.withToppings}` : ''}
+                                {item.options.toppings === 'with' && (
+                                  <>
+                                    {` • ${t.withToppings}`}
+                                    {item.options.selectedToppings &&
+                                    item.options.selectedToppings.length > 0
+                                      ? `: ${formatSelectedToppings(item.options.selectedToppings, lang)}`
+                                      : ''}
+                                  </>
+                                )}
                               </div>
                             )}
 

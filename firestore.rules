@@ -1,0 +1,150 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'banheruka@gmail.com'
+      );
+    }
+
+    // Connection validation probe doc (read-only health check)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Validation helper: FCM Subscription
+    function isValidFcmSubscription(data, userId) {
+      return data.keys().hasAll(['userId', 'token', 'enabled', 'platform', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'token', 'enabled', 'platform', 'createdAt', 'updatedAt']) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.token is string &&
+        data.token.size() >= 10 &&
+        data.token.size() <= 512 &&
+        data.enabled is bool &&
+        data.platform is string &&
+        data.platform.size() >= 2 &&
+        data.platform.size() <= 64 &&
+        data.updatedAt == request.time;
+    }
+
+    // Validation helper: Product
+    function isValidProduct(data) {
+      return data.keys().hasAll(['nameTh', 'nameEn', 'price', 'category', 'stock']) &&
+        data.keys().hasOnly(['nameTh', 'nameEn', 'price', 'category', 'stock', 'image', 'descriptionTh', 'descriptionEn', 'updatedAt']) &&
+        data.nameTh is string && data.nameTh.size() >= 1 && data.nameTh.size() <= 120 &&
+        data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120 &&
+        data.price is number && data.price >= 0 && data.price <= 50000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.stock is number && data.stock >= 0 && data.stock <= 100000 &&
+        (!('image' in data) || (data.image is string && data.image.size() <= 500)) &&
+        (!('descriptionTh' in data) || (data.descriptionTh is string && data.descriptionTh.size() <= 500)) &&
+        (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 500));
+    }
+
+    // Validation helper: Order
+    function isValidOrder(data) {
+      return data.keys().hasAll(['userId', 'status', 'paymentMethod', 'subtotal', 'discount', 'total', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'status', 'paymentMethod', 'subtotal', 'discount', 'total', 'specialInstructions', 'createdAt', 'updatedAt']) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.status in ['pending', 'preparing', 'ready', 'completed'] &&
+        data.paymentMethod in ['promptpay', 'cash'] &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000 &&
+        data.discount is number && data.discount >= 0 && data.discount <= 50000 &&
+        data.total is number && data.total >= 0 && data.total <= 100000 &&
+        (!('specialInstructions' in data) || (data.specialInstructions is string && data.specialInstructions.size() <= 300));
+    }
+
+    // Storefront Product Catalog
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Customer Orders (strict owner isolation + terminal lock + admin kitchen control)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        existing().status != 'completed' &&
+        (
+          isAdmin() ||
+          (
+            incoming().userId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['specialInstructions', 'updatedAt']) &&
+            incoming().updatedAt == request.time
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // FCM Web Push Subscriptions (strict per-user isolation)
+    match /fcmSubscriptions/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidFcmSubscription(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidFcmSubscription(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['token', 'enabled', 'platform', 'updatedAt']) &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Admin Role Markers (Bootstrapped admin readable, never client self-promoted)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, write: if false;
+    }
+  }
+}

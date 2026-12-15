@@ -126,3 +126,69 @@ export function playOrderProgressChime(): boolean {
     return false;
   }
 }
+
+const KDS_BELL_STORAGE_KEY = 'fs_kds_bell_enabled';
+
+export function isKdsBellEnabled(): boolean {
+  try {
+    const val = localStorage.getItem(KDS_BELL_STORAGE_KEY);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setKdsBellEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(KDS_BELL_STORAGE_KEY, String(enabled));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Crisp service-counter kitchen bell double-ding for real-time incoming orders on KDS.
+ */
+export function playKitchenOrderBell(force = false): boolean {
+  if (!force && !isKdsBellEnabled()) return false;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return false;
+
+    const now = ctx.currentTime;
+    const strikes = [
+      { freq: 1174.66, start: 0, duration: 0.42, peak: 0.16 }, // D6 crisp bell strike 1
+      { freq: 1567.98, start: 0.14, duration: 0.52, peak: 0.18 }, // G6 bright resonance
+    ];
+
+    strikes.forEach(({ freq, start, duration, peak }) => {
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2, now + start);
+
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(peak, now + start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+
+      osc.connect(gain);
+      overtone.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now + start);
+      overtone.start(now + start);
+      osc.stop(now + start + duration);
+      overtone.stop(now + start + duration);
+    });
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+

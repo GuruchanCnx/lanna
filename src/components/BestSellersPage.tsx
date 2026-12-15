@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { 
-  Flame, Star, TrendingUp, Heart, Plus, Zap, AlertTriangle
+  Flame, Star, TrendingUp, Heart, Plus, Zap, AlertTriangle, Check
 } from 'lucide-react';
 import { CartItem, Product } from '../lib/types';
 import { Language } from '../lib/translations';
 import { triggerHaptic } from '../lib/haptics';
+import { TOPPING_CHOICES } from '../lib/toppings';
 
 interface BestSellersPageProps {
   products: Product[];
@@ -15,8 +16,15 @@ interface BestSellersPageProps {
   onToggleFavorite: (productId: string, e?: React.MouseEvent) => void;
   onAddToCart: (product: Product) => void;
   recentlyAddedIds?: Record<string, boolean>;
-  selectedBevOptions: Record<string, { temperature: 'hot' | 'cold', toppings: 'none' | 'with' }>;
-  onSelectOption: (productId: string, optionKey: 'temperature' | 'toppings', val: 'hot' | 'cold' | 'none' | 'with') => void;
+  selectedBevOptions: Record<
+    string,
+    { temperature: 'hot' | 'cold'; toppings: 'none' | 'with'; selectedToppings?: string[] }
+  >;
+  onSelectOption: (
+    productId: string,
+    optionKey: 'temperature' | 'toppings' | 'selectedToppings',
+    val: 'hot' | 'cold' | 'none' | 'with' | string[]
+  ) => void;
 }
 
 export const BestSellersPage: React.FC<BestSellersPageProps> = ({
@@ -279,6 +287,107 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                         </button>
                       </div>
                     </div>
+
+                    <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                      <span>{lang === 'th' ? 'ท็อปปิ้งธัญพืช' : 'Toppings'}:</span>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('light');
+                            onSelectOption(p.id, 'toppings', 'none');
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                            bevOptions.toppings === 'none'
+                              ? 'bg-rose-500 text-white'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {lang === 'th' ? 'ไม่ใส่เครื่อง' : 'No Toppings'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('light');
+                            onSelectOption(p.id, 'toppings', 'with');
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                            bevOptions.toppings === 'with'
+                              ? 'bg-rose-500 text-white'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {bevOptions.toppings === 'with' && (
+                      <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                            {lang === 'th' ? 'เลือกเครื่อง' : 'Pick toppings'}
+                            {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
+                              ? ` (${bevOptions.selectedToppings.length})`
+                              : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('light');
+                              const selected = bevOptions.selectedToppings || [];
+                              onSelectOption(
+                                p.id,
+                                'selectedToppings',
+                                selected.length === TOPPING_CHOICES.length
+                                  ? []
+                                  : TOPPING_CHOICES.map((c) => c.id)
+                              );
+                            }}
+                            className="text-[10px] font-extrabold text-slate-500 hover:text-rose-500 dark:text-slate-400 cursor-pointer"
+                          >
+                            {(bevOptions.selectedToppings?.length || 0) === TOPPING_CHOICES.length
+                              ? lang === 'th'
+                                ? 'ล้าง'
+                                : 'Clear'
+                              : lang === 'th'
+                              ? 'รวมทุกอย่าง'
+                              : 'All'}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1">
+                          {TOPPING_CHOICES.map((choice) => {
+                            const selected = bevOptions.selectedToppings || [];
+                            const isPicked = selected.includes(choice.id);
+                            return (
+                              <button
+                                key={choice.id}
+                                type="button"
+                                aria-pressed={isPicked}
+                                onClick={() => {
+                                  triggerHaptic('light');
+                                  const next = isPicked
+                                    ? selected.filter((id) => id !== choice.id)
+                                    : [...selected, choice.id];
+                                  onSelectOption(p.id, 'selectedToppings', next);
+                                }}
+                                className={`min-h-[30px] px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center justify-between gap-1 transition-all cursor-pointer text-left ${
+                                  isPicked
+                                    ? 'bg-rose-500 text-white border-rose-500'
+                                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-rose-300'
+                                }`}
+                              >
+                                <span className="truncate">
+                                  {lang === 'th' ? choice.nameTh : choice.nameEn}
+                                </span>
+                                {isPicked && <Check className="w-3 h-3 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

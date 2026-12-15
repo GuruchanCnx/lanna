@@ -1,5 +1,6 @@
 import { Order, Product } from './types';
 import { Language } from './translations';
+import { formatSelectedToppings } from './toppings';
 
 /**
  * Exports user's order history to a properly formatted CSV file.
@@ -59,7 +60,14 @@ export function exportOrdersToCSV(orders: Order[], lang: Language): boolean {
           optionsList.push(it.options.temperature === 'hot' ? (lang === 'th' ? 'ร้อน' : 'Hot') : (lang === 'th' ? 'เย็น' : 'Cold'));
         }
         if (it.options?.toppings === 'with') {
-          optionsList.push(lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings');
+          const picked = formatSelectedToppings(it.options.selectedToppings, lang);
+          optionsList.push(
+            picked
+              ? `${lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings'}: ${picked}`
+              : lang === 'th'
+              ? 'ใส่เครื่อง'
+              : 'With Toppings'
+          );
         }
         const optStr = optionsList.length > 0 ? ` [${optionsList.join(', ')}]` : '';
         return `${name}${optStr} x${it.quantity}`;

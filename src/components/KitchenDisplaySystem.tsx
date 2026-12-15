@@ -10,6 +10,8 @@ import {
   Play,
   Flame,
   Bell,
+  Volume2,
+  VolumeX,
   MessageSquare,
   Coffee,
 } from 'lucide-react';
@@ -17,7 +19,13 @@ import { Order } from '../lib/types';
 import { Language } from '../lib/translations';
 import { getStoreSettings } from '../lib/storeSettings';
 import { triggerHaptic } from '../lib/haptics';
-import { playOrderProgressChime, playOrderReadyChime } from '../lib/audioNotification';
+import {
+  isKdsBellEnabled,
+  setKdsBellEnabled,
+  playKitchenOrderBell,
+  playOrderReadyChime,
+} from '../lib/audioNotification';
+import { formatSelectedToppings } from '../lib/toppings';
 
 interface KitchenDisplaySystemProps {
   orders: Order[];
@@ -67,9 +75,15 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
   const [targetWaitMinutes, setTargetWaitMinutes] = useState(
     () => getStoreSettings().fulfillment?.averageWaitMinutes || 15
   );
+  const [kdsBellEnabled, setKdsBellState] = useState<boolean>(() => isKdsBellEnabled());
+  const kdsBellEnabledRef = useRef(kdsBellEnabled);
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const [recentOrderIds, setRecentOrderIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    kdsBellEnabledRef.current = kdsBellEnabled;
+  }, [kdsBellEnabled]);
 
   // Sync fulfillment target setting
   useEffect(() => {
@@ -120,7 +134,9 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
 
     if (newlyAddedPending.length > 0) {
       triggerHaptic('medium');
-      playOrderProgressChime();
+      if (kdsBellEnabledRef.current) {
+        playKitchenOrderBell();
+      }
       setRecentOrderIds((prev) => {
         const next = new Set(prev);
         newlyAddedPending.forEach((o) => next.add(o.id));
@@ -202,6 +218,21 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
       return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
   }, [orders, stageFilter]);
+
+  const handleToggleKdsBell = () => {
+    const next = !kdsBellEnabled;
+    setKdsBellState(next);
+    setKdsBellEnabled(next);
+    triggerHaptic('light');
+    if (next) {
+      playKitchenOrderBell(true);
+    }
+  };
+
+  const handleTestKdsBell = () => {
+    triggerHaptic('medium');
+    playKitchenOrderBell(true);
+  };
 
   const handleManualRefresh = async () => {
     if (refreshing) return;
@@ -335,6 +366,50 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Optional Audible Kitchen Bell Chime Toggle */}
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 p-0.5">
+            <button
+              type="button"
+              onClick={handleToggleKdsBell}
+              aria-pressed={kdsBellEnabled}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                kdsBellEnabled
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+              title={
+                lang === 'th'
+                  ? 'เปิด/ปิดเสียงกระดิ่งแจ้งเตือนเมื่อมีออเดอร์ใหม่'
+                  : 'Toggle audible bell chime when a new order arrives'
+              }
+            >
+              {kdsBellEnabled ? (
+                <Volume2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {kdsBellEnabled
+                  ? lang === 'th'
+                    ? 'กระดิ่งครัว: เปิด'
+                    : 'Bell: On'
+                  : lang === 'th'
+                  ? 'กระดิ่งครัว: ปิด'
+                  : 'Bell: Muted'}
+              </span>
+            </button>
+            {kdsBellEnabled && (
+              <button
+                type="button"
+                onClick={handleTestKdsBell}
+                className="min-h-[38px] px-2.5 py-1.5 text-[11px] font-black text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                title={lang === 'th' ? 'ทดสอบเสียงกระดิ่งครัว' : 'Test kitchen bell chime'}
+              >
+                {lang === 'th' ? 'กดกริ่ง' : 'Ring'}
+              </button>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -628,8 +703,21 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
                                 {item.options?.toppings === 'with' && (
                                   <>
                                     <span aria-hidden="true">·</span>
-                                    <span>
-                                      {lang === 'th' ? 'ใส่เครื่องธัญพืช' : 'With Grains'}
+                                    <span className="text-rose-600 dark:text-rose-400 font-bold">
+                                      {(() => {
+                                        const picked = formatSelectedToppings(
+                                          item.options?.selectedToppings,
+                                          lang
+                                        );
+                                        if (picked) {
+                                          return lang === 'th'
+                                            ? `ใส่เครื่อง: ${picked}`
+                                            : `Toppings: ${picked}`;
+                                        }
+                                        return lang === 'th'
+                                          ? 'ใส่เครื่องธัญพืช'
+                                          : 'With Grains';
+                                      })()}
                                     </span>
                                   </>
                                 )}

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Heart, ShoppingBag, Flame, Sparkles, AlertTriangle } from 'lucide-react';
+import { Heart, ShoppingBag, Flame, Sparkles, AlertTriangle, Check } from 'lucide-react';
 import { Product } from '../lib/types';
 import { Language, translations } from '../lib/translations';
 import { triggerHaptic } from '../lib/haptics';
+import { TOPPING_CHOICES } from '../lib/toppings';
 
 export interface ProductCardProps {
   product: Product;
@@ -17,8 +18,13 @@ export interface ProductCardProps {
   bevOptions?: {
     temperature?: 'hot' | 'cold';
     toppings?: 'none' | 'with';
+    selectedToppings?: string[];
   };
-  onOptionChange?: (productId: string, key: 'temperature' | 'toppings', value: 'hot' | 'cold' | 'none' | 'with') => void;
+  onOptionChange?: (
+    productId: string,
+    key: 'temperature' | 'toppings' | 'selectedToppings',
+    value: 'hot' | 'cold' | 'none' | 'with' | string[]
+  ) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -215,6 +221,76 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* Clickable Toppings Selector Grid (shown when 'with' is selected) */}
+            {bevOptions.toppings === 'with' && (
+              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                    {lang === 'th' ? 'เลือกเครื่องที่ต้องการ' : 'Pick your toppings'}
+                    {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
+                      ? ` (${bevOptions.selectedToppings.length})`
+                      : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      const selected = bevOptions.selectedToppings || [];
+                      if (selected.length === TOPPING_CHOICES.length) {
+                        onOptionChange(product.id, 'selectedToppings', []);
+                      } else {
+                        onOptionChange(
+                          product.id,
+                          'selectedToppings',
+                          TOPPING_CHOICES.map((c) => c.id)
+                        );
+                      }
+                    }}
+                    className="text-[10px] font-extrabold text-slate-500 hover:text-rose-500 dark:text-slate-400 cursor-pointer"
+                  >
+                    {(bevOptions.selectedToppings?.length || 0) === TOPPING_CHOICES.length
+                      ? lang === 'th'
+                        ? 'ล้างทั้งหมด'
+                        : 'Clear'
+                      : lang === 'th'
+                      ? 'ใส่รวมทุกอย่าง'
+                      : 'Select All'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {TOPPING_CHOICES.map((choice) => {
+                    const currentSelected = bevOptions.selectedToppings || [];
+                    const isPicked = currentSelected.includes(choice.id);
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        aria-pressed={isPicked}
+                        onClick={() => {
+                          triggerHaptic('light');
+                          const next = isPicked
+                            ? currentSelected.filter((id) => id !== choice.id)
+                            : [...currentSelected, choice.id];
+                          onOptionChange(product.id, 'selectedToppings', next);
+                        }}
+                        className={`min-h-[32px] px-2 py-1 rounded-xl text-[10px] font-bold border flex items-center justify-between gap-1 transition-all cursor-pointer text-left ${
+                          isPicked
+                            ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-rose-300'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {lang === 'th' ? choice.nameTh : choice.nameEn}
+                        </span>
+                        {isPicked && <Check className="w-3 h-3 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

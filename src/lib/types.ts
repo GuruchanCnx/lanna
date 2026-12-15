@@ -33,6 +33,7 @@ export interface CartItem {
   options?: {
     temperature?: 'hot' | 'cold';
     toppings?: 'none' | 'with';
+    selectedToppings?: string[];
   };
 }
 
@@ -56,6 +57,7 @@ export interface Order {
     options?: {
       temperature?: 'hot' | 'cold';
       toppings?: 'none' | 'with';
+      selectedToppings?: string[];
     };
   }[];
   subtotal: number;

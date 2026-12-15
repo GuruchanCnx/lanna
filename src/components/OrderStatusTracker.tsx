@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Clock, Coffee, Bell, CheckCircle2, RefreshCw, 
   Hourglass, Store, Flame, Volume2, VolumeX, Sparkles,
-  Lightbulb, Shuffle, MapPin, ChevronDown, ChevronUp
+  Lightbulb, Shuffle, MapPin, ChevronDown, ChevronUp, Smartphone
 } from 'lucide-react';
 import { OrderTrackingMap } from './OrderTrackingMap';
 import { Language, translations } from '../lib/translations';
@@ -14,6 +14,15 @@ import {
   isSoundNotificationEnabled, 
   setSoundNotificationEnabled 
 } from '../lib/audioNotification';
+import {
+  getPushPermissionState,
+  isFcmPushEnabled,
+  enableOrderPushNotifications,
+  disableOrderPushNotifications,
+  notifyOrderPreparingToReady,
+  sendTestLockScreenAlert,
+  PushPermissionState,
+} from '../lib/fcmPush';
 
 interface OrderTip {
   id: string;
@@ -196,6 +205,11 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
   );
   const [now, setNow] = useState(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState(isSoundNotificationEnabled());
+  const [pushEnabled, setPushEnabled] = useState(() => isFcmPushEnabled());
+  const [pushPermission, setPushPermission] = useState<PushPermissionState>(() =>
+    getPushPermissionState()
+  );
+  const [pushBusy, setPushBusy] = useState(false);
   const [showCompletedMap, setShowCompletedMap] = useState(false);
 
   // Track previous status to play audio notification on transition to 'ready'
@@ -264,20 +278,22 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
     };
   }, []);
 
-  // Web Audio API notification on status changes
+  // Web Audio API & FCM lock-screen push notification on status changes
   useEffect(() => {
     const prev = previousStatusRef.current;
-    
-    // Play pleasant chime when transitioning to 'ready'
+
     if (prev !== 'ready' && currentStatus === 'ready') {
       playOrderReadyChime();
     } else if (prev === 'pending' && currentStatus === 'preparing') {
-      // Subtle progress transition tone
       playOrderProgressChime();
     }
 
+    if (prev === 'preparing' && currentStatus === 'ready') {
+      void notifyOrderPreparingToReady(order, prev, lang);
+    }
+
     previousStatusRef.current = currentStatus;
-  }, [currentStatus]);
+  }, [currentStatus, order, lang]);
 
   const handleToggleSound = () => {
     const next = !soundEnabled;
@@ -290,6 +306,27 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
 
   const handleTestChime = () => {
     playOrderReadyChime();
+  };
+
+  const handleTogglePush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (pushEnabled) {
+        await disableOrderPushNotifications();
+        setPushEnabled(false);
+        setPushPermission(getPushPermissionState());
+      } else {
+        const res = await enableOrderPushNotifications();
+        setPushPermission(res.permission);
+        setPushEnabled(res.ok);
+        if (res.ok) {
+          await sendTestLockScreenAlert(lang);
+        }
+      }
+    } finally {
+      setPushBusy(false);
+    }
   };
 
   // Format order date & target Ready time using configured average store fulfillment duration
@@ -368,8 +405,46 @@ export const OrderStatusTracker: React.FC<OrderStatusTrackerProps> = ({
           </span>
         </div>
 
-        {/* Current status pill & Sound notification toggle */}
+        {/* Current status pill & Sound / Push notification toggles */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* FCM Mobile Lock-Screen Push Notification Toggle */}
+          {pushPermission !== 'unsupported' && !isFinished && (
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={handleTogglePush}
+              title={
+                pushPermission === 'denied'
+                  ? lang === 'th'
+                    ? 'เบราว์เซอร์บล็อกการแจ้งเตือน กรุณาอนุญาตในการตั้งค่าเว็บ'
+                    : 'Notifications blocked in browser settings'
+                  : pushEnabled
+                  ? lang === 'th'
+                    ? 'เปิดแจ้งเตือนหน้าจอล็อกแล้ว (FCM) — กดเพื่อปิด'
+                    : 'Lock-screen push enabled (FCM) — click to disable'
+                  : lang === 'th'
+                  ? 'เปิดแจ้งเตือนหน้าจอล็อกเมื่ออาหารพร้อม (FCM)'
+                  : 'Enable lock-screen push alert when ready (FCM)'
+              }
+              className={`px-2 py-1 rounded-xl border text-[10px] font-black flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
+                pushEnabled
+                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:border-rose-300'
+              }`}
+            >
+              <Smartphone className="w-3 h-3 shrink-0" />
+              <span className="hidden sm:inline">
+                {pushEnabled
+                  ? lang === 'th'
+                    ? 'แจ้งเตือนมือถือ: เปิด'
+                    : 'Push: On'
+                  : lang === 'th'
+                  ? 'แจ้งเตือนมือถือ'
+                  : 'Lock-Screen Alert'}
+              </span>
+            </button>
+          )}
+
           {/* Subtle Web Audio Toggle / Test Sound Button */}
           <div className="flex items-center bg-white dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
             <button
