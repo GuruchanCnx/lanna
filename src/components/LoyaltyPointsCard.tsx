@@ -37,7 +37,7 @@ export const LoyaltyPointsCard: React.FC<LoyaltyPointsCardProps> = ({
     tierColor = 'from-yellow-500 via-amber-400 to-amber-600';
     tierBadge = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300';
     nextGoal = 300;
-    nextRewardName = lang === 'th' ? 'ถุงเก็บความเย็นล้านนาแท้ 1 ใบ' : 'Authentic Lanna Cooler Bag';
+    nextRewardName = lang === 'th' ? 'ชุดน้ำเต้าหู้ & ผลไม้สด VIP 1 ชุด' : 'VIP Fresh Fruit & Soy Milk Set';
   } else if (totalPoints >= 50) {
     tierName = t.loyaltyTierSilver;
     tierColor = 'from-slate-400 via-slate-300 to-slate-500';
@@ -77,12 +77,12 @@ export const LoyaltyPointsCard: React.FC<LoyaltyPointsCardProps> = ({
     },
     {
       id: 'perk-3',
-      code: 'LANNA-BAG-GIFT',
+      code: 'WANCHAI-FRUIT-VIP',
       pointsRequired: 200,
-      titleTh: 'แลกรับถุงผ้าล้านนาเก็บความเย็น',
-      titleEn: 'Free Lanna Thermal Cooler Bag',
-      descTh: 'ลายผ้าทอล้านนาเชียงใหม่แท้',
-      descEn: 'Authentic Chiang Mai woven fabric bag',
+      titleTh: 'ฟรี ชุดผลไม้สด & น้ำเต้าหู้พรีเมียม',
+      titleEn: 'Free Fresh Fruit & Soy Milk Combo',
+      descTh: 'กล้วยหอม/มะละกอสุกสด คู่กับน้ำเต้าหู้ทรงเครื่อง',
+      descEn: 'Fresh banana or ripe papaya paired with signature soymilk',
     },
   ];
 

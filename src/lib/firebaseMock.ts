@@ -4,6 +4,9 @@ import soymilkImg from '../assets/images/soymilk_glass_1792924697614.jpg';
 import freshmilkImg from '../assets/images/freshmilk_cup_1792924697554.jpg';
 import gingerImg from '../assets/images/ginger_tea_tofu_1792924697834.jpg';
 import toastImg from '../assets/images/toast_sweet_thai_1792924698365.jpg';
+import bananaImg from '../assets/images/fruit_fresh_banana_1797300455651.jpg';
+import papayaImg from '../assets/images/fruit_fresh_papaya_1797300454910.jpg';
+import lemonImg from '../assets/images/fruit_fresh_lemon_1797300456672.jpg';
 
 const ASSET_IMAGE_BY_FILENAME: Record<string, string> = {
   'patongko_crispy_1792924696894.jpg': patongkoImg,
@@ -11,6 +14,9 @@ const ASSET_IMAGE_BY_FILENAME: Record<string, string> = {
   'freshmilk_cup_1792924697554.jpg': freshmilkImg,
   'ginger_tea_tofu_1792924697834.jpg': gingerImg,
   'toast_sweet_thai_1792924698365.jpg': toastImg,
+  'fruit_fresh_banana_1797300455651.jpg': bananaImg,
+  'fruit_fresh_papaya_1797300454910.jpg': papayaImg,
+  'fruit_fresh_lemon_1797300456672.jpg': lemonImg,
 };
 
 function resolveBundledImage(path: string): string {
@@ -736,41 +742,41 @@ const INITIAL_PRODUCTS: Product[] = [
     descriptionEn: "Cooling chewy authentic grass jelly cubes (+5 THB)"
   },
 
-  // 9. ถุงผ้าล้านนา / Lanna Bags (Chiang Mai Traditional Thermal Bags)
+  // 9. ผลไม้สด / Fresh Fruit (กล้วย มะละกอ มะนาว)
   {
-    id: "bag-1",
-    nameTh: "ถุงผ้าทอลายเชียงใหม่วัวลาย (สีเงินคลาสสิก)",
-    nameEn: "Wua Lai Silver Tradition Thermal Bag",
-    price: 180,
-    category: "bags",
-    stock: 45,
-    image: "/images/chiangmai-bag.png",
-    descriptionTh: "ถุงเก็บความเย็น/ร้อนลายทอเครื่องเงินวัวลายอันเป็นเอกลักษณ์ เบาพิเศษ พกพาสะดวก รักษาอุณหภูมิได้ยอดเยี่ยม",
-    descriptionEn: "Thermal bag featuring the unique Wua Lai silver-weaving pattern. Ultra-light, fast carrying, excellent insulation.",
+    id: "fruit-1",
+    nameTh: "กล้วยหอมทองสด (Banana)",
+    nameEn: "Fresh Golden Banana",
+    price: 15,
+    category: "fruit",
+    stock: 80,
+    image: bananaImg,
+    descriptionTh: "กล้วยหอมทองสุกกำลังดี หวานหอมธรรมชาติ เหมาะทานคู่น้ำเต้าหู้มื้อเช้า (ผลละ 15 บาท)",
+    descriptionEn: "Ripe sweet Thai golden banana, natural morning energy boost beside warm soymilk (15 THB)",
     badge: "trending"
   },
   {
-    id: "bag-2",
-    nameTh: "ถุงผ้าฝ้ายทอมือสีครามธรรมชาติ (ล้านนาสไตล์)",
-    nameEn: "Indigo Handwoven Lanna Thermal Bag",
-    price: 195,
-    category: "bags",
-    stock: 30,
-    image: "/images/chiangmai-bag.png",
-    descriptionTh: "ถุงเก็บอุณหภูมิผ้าฝ้ายแท้ย้อมครามธรรมชาติจากเชียงใหม่ บุฟอยล์เก็บความเย็นด้านในหนา 3 ชั้น เก็บความเย็นได้นานกว่า",
-    descriptionEn: "Genuine natural indigo-dyed cotton thermal bag with 3-layer insulation. Keeps drinks cold/hot up to 6 hours."
+    id: "fruit-2",
+    nameTh: "มะละกอสุกพร้อมทาน (Papaya)",
+    nameEn: "Fresh Ripe Papaya",
+    price: 25,
+    category: "fruit",
+    stock: 50,
+    image: papayaImg,
+    descriptionTh: "มะละกอสุกเนื้อสีส้มฉ่ำ หั่นชิ้นพอดีคำ หวานสดชื่นช่วยย่อยสบายท้อง (กล่องละ 25 บาท)",
+    descriptionEn: "Chilled sweet orange Thai papaya slices, juicy and soothing for morning digestion (25 THB)",
+    badge: "new"
   },
   {
-    id: "bag-3",
-    nameTh: "ถุงไม้ไผ่สานล้านนารักษ์โลก (ซับในผ้าฝ้าย)",
-    nameEn: "Eco Bamboo-Weave Lanna Thermal Bag",
-    price: 220,
-    category: "bags",
-    stock: 25,
-    image: "/images/chiangmai-bag.png",
-    descriptionTh: "งานแฮนด์เมดเชียงใหม่ โครงสร้างไม้ไผ่สานละเอียด บุด้วยฉนวนเก็บความร้อน-เย็นถอดซักได้ ดีไซน์มินิมอลเก๋ไก๋",
-    descriptionEn: "Handcrafted Chiang Mai bamboo weave with removable high-performance thermal lining. Elegant, eco-friendly, and lightweight.",
-    badge: "new"
+    id: "fruit-3",
+    nameTh: "มะนาวสด / เลมอน (Lemon)",
+    nameEn: "Fresh Lemon",
+    price: 10,
+    category: "fruit",
+    stock: 100,
+    image: lemonImg,
+    descriptionTh: "มะนาวและเลมอนสดคัดลูกสวย หอมสดชื่น วิตามินซีสูง เหมาะบีบใส่น้ำเต้าหู้หรือชาเย็น (ลูกละ 10 บาท)",
+    descriptionEn: "Bright zesty fresh lemon, packed with Vitamin C to brighten teas or soy milk (10 THB)"
   }
 ];
 
@@ -809,11 +815,38 @@ class FirebaseFirestoreSimulator {
     const menuVersion = localStorage.getItem('fs_menu_photograph_version');
     let forceRefresh = false;
 
-    // Force refresh to photograph menu version
-    if (!menuVersion || menuVersion !== 'changphueak_full_menu_v3_badges' || !storedProducts) {
-      forceRefresh = true;
+    // Migrate menu catalog to wanchai_fruit_menu_v4 (replaces 'bags' with 'fruit')
+    let migratedFromExisting = false;
+    if (!menuVersion || menuVersion !== 'wanchai_fruit_menu_v4' || !storedProducts) {
+      if (storedProducts) {
+        try {
+          const parsed = JSON.parse(storedProducts) as Product[];
+          if (Array.isArray(parsed) && parsed.some((p) => p.id === 'snack-1')) {
+            const withoutBags = parsed
+              .filter((p) => (p.category as string) !== 'bags' && !p.id.startsWith('bag-'))
+              .map((p) => ({
+                ...p,
+                image: resolveBundledImage(p.image),
+              }));
+            const fruitDefaults = INITIAL_PRODUCTS.filter((p) => p.category === 'fruit');
+            fruitDefaults.forEach((fp) => {
+              if (!withoutBags.some((existing) => existing.id === fp.id)) {
+                withoutBags.push(fp);
+              }
+            });
+            this.products = withoutBags;
+            this.saveProducts();
+            migratedFromExisting = true;
+          }
+        } catch {
+          forceRefresh = true;
+        }
+      }
+      if (!migratedFromExisting) {
+        forceRefresh = true;
+      }
       try {
-        localStorage.setItem('fs_menu_photograph_version', 'changphueak_full_menu_v3_badges');
+        localStorage.setItem('fs_menu_photograph_version', 'wanchai_fruit_menu_v4');
       } catch {
         // ignore
       }
@@ -827,17 +860,21 @@ class FirebaseFirestoreSimulator {
       }
     }
 
-    if (storedProducts && !forceRefresh) {
-      const parsedProducts = JSON.parse(storedProducts) as Product[];
-      // Migrate raw /src/assets/images/... paths to Vite-bundled asset URLs
-      this.products = parsedProducts.map((p) => ({
-        ...p,
-        image: resolveBundledImage(p.image),
-      }));
-      this.saveProducts();
-    } else {
-      this.products = INITIAL_PRODUCTS;
-      this.saveProducts();
+    if (!migratedFromExisting) {
+      if (storedProducts && !forceRefresh) {
+        const parsedProducts = JSON.parse(storedProducts) as Product[];
+        // Migrate raw /src/assets/images/... paths to Vite-bundled asset URLs and drop removed bags
+        this.products = parsedProducts
+          .filter((p) => (p.category as string) !== 'bags' && !p.id.startsWith('bag-'))
+          .map((p) => ({
+            ...p,
+            image: resolveBundledImage(p.image),
+          }));
+        this.saveProducts();
+      } else {
+        this.products = INITIAL_PRODUCTS;
+        this.saveProducts();
+      }
     }
 
     const storedOrders = localStorage.getItem('fs_orders');
@@ -1041,6 +1078,7 @@ class FirebaseFirestoreSimulator {
 
     const conflicts: StockConflict[] = [];
     requestedByProduct.forEach((requested, productId) => {
+      if (productId.startsWith('special-')) return;
       const prod = this.products.find((p) => p.id === productId);
       const available = prod ? Math.max(0, prod.stock) : 0;
       if (!prod || available < requested) {
@@ -1343,17 +1381,25 @@ class FirebaseFirestoreSimulator {
         userEmail: user.email,
         items: [
           {
-            productId: 'bag-1',
-            nameTh: 'ถุงผ้าทอลายเชียงใหม่วัวลาย (สีเงินคลาสสิก)',
-            nameEn: 'Wua Lai Silver Tradition Thermal Bag',
-            price: 180,
-            quantity: 1,
+            productId: 'fruit-2',
+            nameTh: 'มะละกอสุกพร้อมทาน (Papaya)',
+            nameEn: 'Fresh Ripe Papaya',
+            price: 25,
+            quantity: 2,
+            vesselDiscount: false,
+          },
+          {
+            productId: 'fruit-1',
+            nameTh: 'กล้วยหอมทองสด (Banana)',
+            nameEn: 'Fresh Golden Banana',
+            price: 15,
+            quantity: 2,
             vesselDiscount: false,
           },
         ],
-        subtotal: 180,
+        subtotal: 80,
         discount: 0,
-        total: 180,
+        total: 80,
         paymentMethod: 'promptpay',
         status: 'completed',
         createdAt: makeDateInMonthOffset(2, 24, 9),
@@ -1451,7 +1497,12 @@ class FirebaseFirestoreSimulator {
   }
 
   public async loginWithEmail(email: string, _pass: string): Promise<UserProfile> {
-    const isDemoAdmin = email === 'admin@wanchaisoymilk.com' || email === 'admin@haiyasoymilk.com' || email.includes('admin');
+    const normalized = email.trim().toLowerCase();
+    const isDemoAdmin =
+      normalized === 'admin@wanchaisoymilk.com' ||
+      normalized === 'admin@haiyasoymilk.com' ||
+      normalized === 'banheruka@gmail.com' ||
+      normalized.includes('admin');
     const user: UserProfile = {
       uid: isDemoAdmin ? "admin-demo-id" : "user_" + email.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12),
       email: email,
@@ -1664,17 +1715,17 @@ class FirebaseFirestoreSimulator {
             vesselDiscount: false
           },
           {
-            productId: "bag-1",
-            nameTh: "ถุงผ้าทอลายเชียงใหม่วัวลาย (สีเงินคลาสสิก)",
-            nameEn: "Wua Lai Silver Tradition Thermal Bag",
-            price: 180,
-            quantity: 1,
+            productId: "fruit-2",
+            nameTh: "มะละกอสุกพร้อมทาน (Papaya)",
+            nameEn: "Fresh Ripe Papaya",
+            price: 25,
+            quantity: 2,
             vesselDiscount: false
           }
         ],
-        subtotal: 205,
+        subtotal: 75,
         discount: 0,
-        total: 205,
+        total: 75,
         paymentMethod: "cash",
         status: "completed",
         createdAt: new Date(Date.now() - 3600000 * 24).toISOString()

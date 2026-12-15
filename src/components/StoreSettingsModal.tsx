@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, QrCode, Share2, Save, RotateCcw, Check, Sparkles, Phone, 
   Facebook, Instagram, MessageCircle, ShieldCheck,
-  Volume2, VolumeX, Bell
+  Volume2, VolumeX, Bell, ChefHat
 } from 'lucide-react';
 import { Language } from '../lib/translations';
 import { 
@@ -39,7 +39,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   onClose,
   lang,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'promptpay' | 'social' | 'audio'>('promptpay');
+  const [activeSubTab, setActiveSubTab] = useState<'promptpay' | 'social' | 'audio' | 'special'>('promptpay');
   const [settings, setSettings] = useState<StoreSettings>(getStoreSettings());
   const [soundEnabled, setSoundEnabled] = useState(isSoundNotificationEnabled());
   const [soundPlayed, setSoundPlayed] = useState(false);
@@ -168,6 +168,19 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
           >
             <Bell className="w-4 h-4 text-rose-500" />
             <span>{lang === 'th' ? 'เสียงแจ้งเตือน' : 'Audio Alerts'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('special')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer ${
+              activeSubTab === 'special'
+                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            }`}
+          >
+            <ChefHat className="w-4 h-4 text-amber-500" />
+            <span>{lang === 'th' ? 'เมนูพิเศษเชฟ' : 'Daily Special'}</span>
           </button>
         </div>
 
@@ -528,6 +541,139 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                   />
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* TAB 4: CHEF'S DAILY SPECIAL */}
+          {activeSubTab === 'special' && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="p-4 rounded-2xl bg-amber-500/8 border border-amber-500/20 flex items-center justify-between gap-3">
+                <div>
+                  <h4 className="font-black text-sm text-slate-900 dark:text-white">
+                    {lang === 'th' ? 'แบนเนอร์เมนูพิเศษประจำวัน' : "Chef's Daily Special Banner"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {lang === 'th'
+                      ? 'แสดงที่ด้านบนสุดของหน้าเมนูอาหาร (แก้ไขได้ทั้งที่นี่และปุ่ม "แก้ไข" บนหน้าเมนู)'
+                      : 'Shown at the top of the Menu page (editable here or directly on the Menu banner).'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      chefSpecial: { ...prev.chefSpecial, isVisible: !prev.chefSpecial.isVisible },
+                    }))
+                  }
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer whitespace-nowrap ${
+                    settings.chefSpecial.isVisible
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {settings.chefSpecial.isVisible
+                    ? lang === 'th' ? 'กำลังแสดง' : 'Visible'
+                    : lang === 'th' ? 'ซ่อนอยู่' : 'Hidden'}
+                </button>
+              </div>
+
+              {settings.chefSpecial.items[settings.chefSpecial.activeIndex] && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {settings.chefSpecial.items.map((slot, idx) => (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        onClick={() =>
+                          setSettings((prev) => ({
+                            ...prev,
+                            chefSpecial: { ...prev.chefSpecial, activeIndex: idx },
+                          }))
+                        }
+                        className={`px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer ${
+                          settings.chefSpecial.activeIndex === idx
+                            ? 'bg-rose-500 text-white border-rose-500'
+                            : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                        }`}
+                      >
+                        #{idx + 1} {lang === 'th' ? slot.titleTh.slice(0, 18) : slot.titleEn.slice(0, 18)}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                        {lang === 'th' ? 'ชื่อเมนูพิเศษ (ไทย)' : 'Special Title (Thai)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.chefSpecial.items[settings.chefSpecial.activeIndex].titleTh}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSettings((prev) => ({
+                            ...prev,
+                            chefSpecial: {
+                              ...prev.chefSpecial,
+                              items: prev.chefSpecial.items.map((it, i) =>
+                                i === prev.chefSpecial.activeIndex ? { ...it, titleTh: val } : it
+                              ),
+                            },
+                          }));
+                        }}
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                        {lang === 'th' ? 'ราคา (บาท)' : 'Price (THB)'}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={settings.chefSpecial.items[settings.chefSpecial.activeIndex].price}
+                        onChange={(e) => {
+                          const val = Math.max(1, Number(e.target.value) || 25);
+                          setSettings((prev) => ({
+                            ...prev,
+                            chefSpecial: {
+                              ...prev.chefSpecial,
+                              items: prev.chefSpecial.items.map((it, i) =>
+                                i === prev.chefSpecial.activeIndex ? { ...it, price: val } : it
+                              ),
+                            },
+                          }));
+                        }}
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold text-slate-800 dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                      {lang === 'th' ? 'คำอธิบาย (ไทย)' : 'Description (Thai)'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={settings.chefSpecial.items[settings.chefSpecial.activeIndex].descTh}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSettings((prev) => ({
+                          ...prev,
+                          chefSpecial: {
+                            ...prev.chefSpecial,
+                            items: prev.chefSpecial.items.map((it, i) =>
+                              i === prev.chefSpecial.activeIndex ? { ...it, descTh: val } : it
+                            ),
+                          },
+                        }));
+                      }}
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-white resize-none"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

@@ -29,6 +29,7 @@ import { OrderFeedbackCard } from './components/OrderFeedbackCard';
 import { ProductCard } from './components/ProductCard';
 import { CategoryDropdown } from './components/CategoryDropdown';
 import { BackToTopButton } from './components/BackToTopButton';
+import { ChefSpecialBanner } from './components/ChefSpecialBanner';
 import { playOrderReadyChime } from './lib/audioNotification';
 import { exportOrdersToCSV } from './lib/exportCsv';
 import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from './lib/haptics';
@@ -63,14 +64,14 @@ const RecipesSection = lazy(() =>
 );
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
 
-type AppTab = 'home' | 'menu' | 'recipes' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile';
-const VALID_HASH_TABS = new Set<AppTab>(['home', 'menu', 'recipes', 'bestsellers', 'bags', 'map', 'admin', 'profile']);
+type AppTab = 'home' | 'menu' | 'recipes' | 'bestsellers' | 'map' | 'admin' | 'profile';
+const VALID_HASH_TABS = new Set<AppTab>(['home', 'menu', 'recipes', 'bestsellers', 'map', 'admin', 'profile']);
 
 function App() {
   // Localization & Theme states
   const [lang, setLang] = useState<Language>('th');
   const [isSimple, setIsSimple] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'home' | 'menu' | 'recipes' | 'bestsellers' | 'bags' | 'map' | 'admin' | 'profile'>('home');
+  const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [highlightedProductId, setHighlightedProductId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<'orders' | 'trends'>('orders');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
@@ -111,10 +112,10 @@ function App() {
   // Favorites & Menu filter states
   const [favorites, setFavorites] = useState<string[]>([]);
   const [menuFilter, setMenuFilter] = useState<'all' | 'favorites' | Category>('all');
+  const [showCategoryButtons, setShowCategoryButtons] = useState<boolean>(false);
 
-  // Search & Recent search states (stores last 3 searches)
+  // Search state
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   // Hero wall image state
   const [heroImage, setHeroImage] = useState<string>('/images/chiangmai-bag.png');
@@ -211,19 +212,6 @@ function App() {
     if (storedHero) {
       setHeroImage(storedHero);
     }
-
-    // Load saved recent searches (last 3 items)
-    const storedRecent = localStorage.getItem('fs_recent_searches');
-    if (storedRecent) {
-      try {
-        const parsed = JSON.parse(storedRecent);
-        if (Array.isArray(parsed)) {
-          setRecentSearches(parsed.slice(0, 3));
-        }
-      } catch {
-        setRecentSearches([]);
-      }
-    }
   }, [fetchProducts]);
 
   // Close mobile slide-out menu on Escape key
@@ -283,7 +271,7 @@ function App() {
     const syncFromHash = () => {
       const hash = window.location.hash.replace('#', '').toLowerCase() as AppTab;
       if (hash && VALID_HASH_TABS.has(hash)) {
-        setActiveTab(hash === 'bags' ? 'bestsellers' : hash);
+        setActiveTab(hash);
         anchorViewportToTop();
       }
     };
@@ -408,44 +396,6 @@ function App() {
       localStorage.setItem('fs_hero_image', newUrl);
     } catch (e) {
       console.warn('Could not save hero image to localStorage', e);
-    }
-  };
-
-  const addRecentSearch = (query: string) => {
-    const trimmed = query.trim();
-    if (!trimmed) return;
-    setRecentSearches((prev) => {
-      // Remove duplicate if exists (case-insensitive)
-      const filtered = prev.filter((item) => item.toLowerCase() !== trimmed.toLowerCase());
-      // Keep at most 3 items, newest at front
-      const updated = [trimmed, ...filtered].slice(0, 3);
-      try {
-        localStorage.setItem('fs_recent_searches', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-      return updated;
-    });
-  };
-
-  const removeRecentSearch = (term: string) => {
-    setRecentSearches((prev) => {
-      const updated = prev.filter((item) => item !== term);
-      try {
-        localStorage.setItem('fs_recent_searches', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-      return updated;
-    });
-  };
-
-  const clearAllRecentSearches = () => {
-    setRecentSearches([]);
-    try {
-      localStorage.removeItem('fs_recent_searches');
-    } catch {
-      // ignore
     }
   };
 
@@ -951,7 +901,7 @@ function App() {
     { id: 'toast', labelKey: 'catToast', icon: '🍞', color: 'bg-yellow-500 text-white border-yellow-500 ring-2 ring-yellow-500/30', badgeColor: 'text-yellow-600 bg-yellow-50 dark:bg-yellow-950/40 border-yellow-500/20' },
     { id: 'sauces', labelKey: 'catSauces', icon: '🍯', color: 'bg-teal-500 text-white border-teal-500 ring-2 ring-teal-500/30', badgeColor: 'text-teal-600 bg-teal-50 dark:bg-teal-950/40 border-teal-500/20' },
     { id: 'toppings', labelKey: 'catToppings', icon: '✨', color: 'bg-purple-500 text-white border-purple-500 ring-2 ring-purple-500/30', badgeColor: 'text-purple-600 bg-purple-50 dark:bg-purple-950/40 border-purple-500/20' },
-    { id: 'bags', labelKey: 'catBags', icon: '🛍️', color: 'bg-rose-500 text-white border-rose-500 ring-2 ring-rose-500/30', badgeColor: 'text-rose-600 bg-rose-50 dark:bg-rose-950/40 border-rose-500/20' },
+    { id: 'fruit', labelKey: 'catFruit', icon: '🍌', color: 'bg-rose-500 text-white border-rose-500 ring-2 ring-rose-500/30', badgeColor: 'text-rose-600 bg-rose-50 dark:bg-rose-950/40 border-rose-500/20' },
   ];
 
   return (
@@ -998,8 +948,7 @@ function App() {
               { id: 'map' as const, label: t.navMap, icon: MapPin },
             ].map((item) => {
               const Icon = item.icon;
-              const isActive =
-                activeTab === item.id || (item.id === 'bestsellers' && activeTab === 'bags');
+              const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
@@ -1039,10 +988,9 @@ function App() {
               onClick={handleFocusSearchFromThumb}
               title={t.navSearch}
               aria-label={t.navSearch}
-              className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-2xl bg-white/70 dark:bg-slate-900/70 hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all active:scale-95 cursor-pointer border border-slate-200/70 dark:border-white/10 flex items-center justify-center gap-1.5"
+              className="min-h-[44px] min-w-[44px] rounded-2xl bg-white/70 dark:bg-slate-900/70 hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all active:scale-95 cursor-pointer border border-slate-200/70 dark:border-white/10 flex items-center justify-center"
             >
               <Search className="w-4 h-4" />
-              <span className="hidden xl:inline text-xs font-bold whitespace-nowrap">{t.navSearch}</span>
             </button>
 
             <button
@@ -1859,132 +1807,44 @@ function App() {
 
         {/* TAB 2: MENU */}
         {activeTab === 'menu' && (
-          <div className="space-y-6">
-            {/* Search Input Bar & Recent Searches */}
-            <div className="space-y-3">
-              <div className="relative flex items-center">
-                <div className="absolute left-4 pointer-events-none text-slate-400">
-                  <Search className="w-4 h-4" />
-                </div>
-                <input
-                  id="menu-search-input"
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && searchQuery.trim()) {
-                      addRecentSearch(searchQuery.trim());
-                    }
-                  }}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full pl-11 pr-24 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 shadow-sm transition-all"
-                />
-                <div className="absolute right-2.5 flex items-center gap-1">
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                      title={t.clearSearch}
-                      aria-label={t.clearSearch}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (searchQuery.trim()) {
-                        addRecentSearch(searchQuery.trim());
-                      }
-                    }}
-                    className="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer"
-                  >
-                    {lang === 'th' ? 'ค้นหา' : 'Search'}
-                  </button>
-                </div>
-              </div>
+          <div className="space-y-5">
+            {/* Chef's Daily Special Rotating Banner (Editable by Owner/Admin) */}
+            <ChefSpecialBanner
+              lang={lang}
+              isSimple={isSimple}
+              canEdit={Boolean(currentUser?.isAdmin)}
+              onOrderSpecial={handleAddToCart}
+            />
 
-              {/* Recent Searches (Stores and displays the last 3 items) */}
-              {recentSearches.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="flex items-center gap-1 text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                    <Clock className="w-3.5 h-3.5" />
-                    {t.recentSearches}:
-                  </span>
-                  {recentSearches.slice(0, 3).map((term) => (
-                    <div
-                      key={term}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-full font-medium text-xs hover:border-rose-400 hover:text-rose-500 shadow-sm transition-all group"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery(term);
-                          addRecentSearch(term);
-                        }}
-                        className="cursor-pointer text-xs font-medium"
-                      >
-                        {term}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeRecentSearch(term);
-                        }}
-                        className="text-slate-300 dark:text-slate-600 hover:text-rose-500 transition-colors ml-0.5 cursor-pointer"
-                        title={lang === 'th' ? 'ลบคำค้นหานี้' : 'Remove search term'}
-                        aria-label={`Remove ${term}`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={clearAllRecentSearches}
-                    className="text-[10px] text-slate-400 hover:text-rose-500 transition-colors underline ml-1 cursor-pointer font-medium"
-                  >
-                    {t.clearSearch}
-                  </button>
-                </div>
-              )}
-              {/* Smart Intent Filter Suggestions */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-rose-500" />
-                  <span>{lang === 'th' ? 'ค้นหาอัจฉริยะ:' : 'Smart Intents:'}</span>
-                </span>
-                {[
-                  { q: lang === 'th' ? 'เจ' : 'vegan', labelTh: 'เมนูเจ / แพลนต์เบส', labelEn: 'Vegan / Plant-Based' },
-                  { q: lang === 'th' ? 'ไม่หวาน' : 'no sugar', labelTh: 'หวานน้อย / ไม่เติมน้ำตาล', labelEn: 'Low / No Sugar' },
-                  { q: lang === 'th' ? 'กรอบ' : 'crispy', labelTh: 'กรอบอุ่นยามเช้า', labelEn: 'Crispy Morning' },
-                  { q: lang === 'th' ? 'ต่ำกว่า 25' : 'under 25', labelTh: 'ราคา ≤ ฿25', labelEn: 'Under ฿25' },
-                ].map((intentChip) => (
-                  <button
-                    key={intentChip.q}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      setSearchQuery(intentChip.q);
-                      addRecentSearch(intentChip.q);
-                    }}
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-xl border transition-all active:scale-95 cursor-pointer ${
-                      searchQuery.trim().toLowerCase() === intentChip.q.toLowerCase()
-                        ? 'bg-rose-500 text-white border-rose-500 shadow-2xs'
-                        : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-rose-300'
-                    }`}
-                  >
-                    {lang === 'th' ? intentChip.labelTh : intentChip.labelEn}
-                  </button>
-                ))}
+            {/* Simplified Live Search Input */}
+            <div className="relative flex items-center">
+              <div className="absolute left-4 pointer-events-none text-slate-400">
+                <Search className="w-4 h-4" />
               </div>
+              <input
+                id="menu-search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full pl-11 pr-11 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 shadow-sm transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title={t.clearSearch}
+                  aria-label={t.clearSearch}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             {/* Active search query status banner */}
             {query && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-2xl">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex flex-wrap items-center gap-2">
                   <span>{t.searchResults}: </span>
                   <span className="text-rose-600 dark:text-rose-400 font-extrabold">"{searchQuery}"</span>
@@ -2029,62 +1889,91 @@ function App() {
               </div>
             ) : (
               <>
-                {/* Quick Big Category Tiles (Ultra-clear 1-tap category switcher, expanded in Easy Mode) */}
+                {/* Compact Category Bar + Collapsible Category Buttons Toggle */}
                 <div className="space-y-3">
-                  <div className={`grid gap-2 ${isSimple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-10'}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div id="category-dropdown-container" className="flex-1 min-w-0">
+                      <CategoryDropdown
+                        activeCategory={menuFilter}
+                        onSelectCategory={(catId) => {
+                          triggerHaptic('light');
+                          setMenuFilter(catId as 'all' | 'favorites' | Category);
+                        }}
+                        searchedProducts={searchedProducts}
+                        favoritesCount={favorites.length}
+                        categories={MENU_CATEGORIES}
+                        lang={lang}
+                        isSimple={isSimple}
+                      />
+                    </div>
+
                     <button
                       type="button"
+                      aria-expanded={showCategoryButtons}
                       onClick={() => {
                         triggerHaptic('light');
-                        setMenuFilter('all');
+                        setShowCategoryButtons((prev) => !prev);
                       }}
-                      className={`${isSimple ? 'min-h-[54px] text-sm px-3' : 'min-h-[42px] text-xs px-2.5'} py-2 rounded-2xl font-black border flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-                        menuFilter === 'all'
-                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                      className={`min-h-[48px] px-4 py-2.5 rounded-2xl border-2 font-black text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 ${
+                        showCategoryButtons
+                          ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20'
                           : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-rose-300'
                       }`}
                     >
-                      <span>✨</span>
-                      <span className="truncate">{lang === 'th' ? 'ทั้งหมด' : 'All'}</span>
+                      <Filter className="w-3.5 h-3.5" />
+                      <span>
+                        {showCategoryButtons
+                          ? lang === 'th'
+                            ? 'ซ่อนปุ่มหมวดหมู่'
+                            : 'Hide Categories'
+                          : lang === 'th'
+                          ? 'ปุ่มหมวดหมู่ทั้งหมด'
+                          : 'Category Buttons'}
+                      </span>
                     </button>
-                    {MENU_CATEGORIES.map((catItem) => {
-                      const isSel = menuFilter === catItem.id;
-                      return (
-                        <button
-                          key={catItem.id}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('light');
-                            setMenuFilter(catItem.id);
-                          }}
-                          className={`${isSimple ? 'min-h-[54px] text-sm px-3' : 'min-h-[42px] text-xs px-2.5'} py-2 rounded-2xl font-black border flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-                            isSel
-                              ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
-                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-rose-300'
-                          }`}
-                        >
-                          <span>{catItem.icon}</span>
-                          <span className="truncate">{t[catItem.labelKey] as string}</span>
-                        </button>
-                      );
-                    })}
                   </div>
 
-                  {/* Category Dropdown Selection */}
-                  <div id="category-dropdown-container" className="pt-1 pb-1">
-                    <CategoryDropdown
-                      activeCategory={menuFilter}
-                      onSelectCategory={(catId) => {
-                        triggerHaptic('light');
-                        setMenuFilter(catId as 'all' | 'favorites' | Category);
-                      }}
-                      searchedProducts={searchedProducts}
-                      favoritesCount={favorites.length}
-                      categories={MENU_CATEGORIES}
-                      lang={lang}
-                      isSimple={isSimple}
-                    />
-                  </div>
+                  {/* Collapsible Quick Category Buttons Grid */}
+                  {showCategoryButtons && (
+                    <div className={`grid gap-2 pt-1 animate-fade-in ${isSimple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-10'}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setMenuFilter('all');
+                        }}
+                        className={`${isSimple ? 'min-h-[54px] text-sm px-3' : 'min-h-[42px] text-xs px-2.5'} py-2 rounded-2xl font-black border flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                          menuFilter === 'all'
+                            ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-rose-300'
+                        }`}
+                      >
+                        <span>✨</span>
+                        <span className="truncate">{lang === 'th' ? 'ทั้งหมด' : 'All'}</span>
+                      </button>
+                      {MENU_CATEGORIES.map((catItem) => {
+                        const isSel = menuFilter === catItem.id;
+                        return (
+                          <button
+                            key={catItem.id}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('light');
+                              setMenuFilter(catItem.id);
+                            }}
+                            className={`${isSimple ? 'min-h-[54px] text-sm px-3' : 'min-h-[42px] text-xs px-2.5'} py-2 rounded-2xl font-black border flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                              isSel
+                                ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-rose-300'
+                            }`}
+                          >
+                            <span>{catItem.icon}</span>
+                            <span className="truncate">{t[catItem.labelKey] as string}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Agentic Smart Concierge Card */}
@@ -2237,8 +2126,8 @@ function App() {
           </Suspense>
         )}
 
-        {/* TAB 3: BEST SELLERS PRODUCT PAGE (Replacing Lanna Bags) */}
-        {(activeTab === 'bestsellers' || activeTab === 'bags') && (
+        {/* TAB 3: BEST SELLERS PRODUCT PAGE */}
+        {activeTab === 'bestsellers' && (
           <Suspense
             fallback={
               <div className="liquid-glass-card rounded-3xl p-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -2925,12 +2814,12 @@ function App() {
             type="button"
             onClick={() => selectTab('bestsellers')}
             className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
-              activeTab === 'bestsellers' || activeTab === 'bags'
+              activeTab === 'bestsellers'
                 ? 'text-rose-600 dark:text-rose-400 font-extrabold bg-rose-500/12' 
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <Flame className={`w-5 h-5 transition-transform ${activeTab === 'bestsellers' || activeTab === 'bags' ? 'scale-110 text-amber-500' : ''}`} />
+            <Flame className={`w-5 h-5 transition-transform ${activeTab === 'bestsellers' ? 'scale-110 text-amber-500' : ''}`} />
             <span className="text-[10px] tracking-tight mt-0.5 truncate max-w-full px-1">{t.navBestSellers}</span>
           </button>
 

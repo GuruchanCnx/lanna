@@ -35,12 +35,69 @@ export interface FulfillmentSettings {
   averageWaitMinutes: number; // Configured average store fulfillment duration (e.g., 15 minutes)
 }
 
+export interface ChefSpecialItem {
+  id: string;
+  badgeTh: string;
+  badgeEn: string;
+  titleTh: string;
+  titleEn: string;
+  descTh: string;
+  descEn: string;
+  flavorNotesTh: string;
+  flavorNotesEn: string;
+  price: number;
+  tag: 'soymilk' | 'patongko';
+  availableUntilTh: string;
+  availableUntilEn: string;
+}
+
+export interface ChefSpecialConfig {
+  isVisible: boolean;
+  activeIndex: number;
+  updatedAt: string;
+  items: ChefSpecialItem[];
+}
+
 export interface StoreSettings {
   location: ShopLocationSettings;
   promptpay: PromptPaySettings;
   social: SocialMediaSettings;
   fulfillment: FulfillmentSettings;
+  chefSpecial: ChefSpecialConfig;
 }
+
+export const DEFAULT_CHEF_SPECIALS: ChefSpecialItem[] = [
+  {
+    id: 'special-hojicha-sesame',
+    badgeTh: 'เมนูพิเศษประจำวัน · Limited Edition',
+    badgeEn: "Chef's Daily Special · Limited Edition",
+    titleTh: 'น้ำเต้าหู้ชาเขียวคั่วโฮจิฉะ & งาดำบดสด',
+    titleEn: 'Roasted Hojicha & Black Sesame Soy Milk',
+    descTh: 'น้ำเต้าหู้คั้นสดออร์แกนิก ผสานชาเขียวคั่วโฮจิฉะหอมละมุนและงาดำคั่วบดละเอียด หวานน้อยกลมกล่อม',
+    descEn: 'Freshly pressed organic soy milk infused with nutty roasted hojicha tea and stone-ground black sesame.',
+    flavorNotesTh: 'คั้นสด 100% · งาดำคั่วใหม่ · หวานน้อย',
+    flavorNotesEn: '100% Freshly Pressed · Roasted Sesame · Lightly Sweetened',
+    price: 25,
+    tag: 'soymilk',
+    availableUntilTh: 'จำกัด 30 แก้วต่อรอบ',
+    availableUntilEn: 'Limited 30 cups per shift',
+  },
+  {
+    id: 'special-pandan-coconut-patongko',
+    badgeTh: 'เมนูพิเศษตามฤดูกาล · Seasonal Craft',
+    badgeEn: "Chef's Daily Special · Seasonal Fillings",
+    titleTh: 'ปาท่องโก๋ไส้สังขยาใบเตยมะพร้าวอ่อน',
+    titleEn: 'Pandan & Young-Coconut Custard Pa Thong Ko',
+    descTh: 'ปาท่องโก๋ทอดกรอบสะบัดน้ำมันไม่อมน้ำมัน สอดไส้สังขยาใบเตยแท้พร้อมเนื้อมะพร้าวอ่อนทำสดทุกเช้า',
+    descEn: 'Oil-spun crisp golden cruller generously filled with fragrant pandan custard and tender young coconut strips.',
+    flavorNotesTh: 'ทอดใหม่กรอบนอกนุ่มใน · ไส้มะพร้าวอ่อนแท้',
+    flavorNotesEn: 'Oil-Spun Crisp · Homemade Pandan Coconut Filling',
+    price: 35,
+    tag: 'patongko',
+    availableUntilTh: 'เสิร์ฟร้อนเฉพาะวันนี้',
+    availableUntilEn: 'Served hot while batch lasts',
+  },
+];
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   location: {
@@ -74,7 +131,13 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   },
   fulfillment: {
     averageWaitMinutes: 15
-  }
+  },
+  chefSpecial: {
+    isVisible: true,
+    activeIndex: 0,
+    updatedAt: new Date().toISOString(),
+    items: DEFAULT_CHEF_SPECIALS,
+  },
 };
 
 export const LOCATION_PRESETS: { labelTh: string; labelEn: string; data: Partial<ShopLocationSettings> }[] = [
@@ -99,6 +162,13 @@ export function getStoreSettings(): StoreSettings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STORE_SETTINGS;
     const parsed = JSON.parse(raw);
+    const parsedSpecialItems = Array.isArray(parsed?.chefSpecial?.items) && parsed.chefSpecial.items.length > 0
+      ? parsed.chefSpecial.items
+      : DEFAULT_CHEF_SPECIALS;
+    const rawIndex = Number(parsed?.chefSpecial?.activeIndex ?? 0);
+    const safeIndex = Number.isFinite(rawIndex)
+      ? Math.max(0, Math.min(parsedSpecialItems.length - 1, rawIndex))
+      : 0;
     return {
       location: { ...DEFAULT_STORE_SETTINGS.location, ...(parsed.location || {}) },
       promptpay: { ...DEFAULT_STORE_SETTINGS.promptpay, ...(parsed.promptpay || {}) },
@@ -108,7 +178,13 @@ export function getStoreSettings(): StoreSettings {
           1,
           Number(parsed?.fulfillment?.averageWaitMinutes ?? DEFAULT_STORE_SETTINGS.fulfillment.averageWaitMinutes)
         )
-      }
+      },
+      chefSpecial: {
+        isVisible: parsed?.chefSpecial?.isVisible !== false,
+        activeIndex: safeIndex,
+        updatedAt: parsed?.chefSpecial?.updatedAt || DEFAULT_STORE_SETTINGS.chefSpecial.updatedAt,
+        items: parsedSpecialItems,
+      },
     };
   } catch {
     return DEFAULT_STORE_SETTINGS;

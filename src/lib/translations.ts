@@ -28,7 +28,7 @@ export interface TranslationDict {
   navMenu: string;
   navRecipes: string;
   navBestSellers: string;
-  navBags: string;
+  navFruit: string;
   navAdmin: string;
   navMap: string;
   navProfile: string;
@@ -52,7 +52,7 @@ export interface TranslationDict {
   catDonuts: string;
   catBeverages: string;
   catDesserts: string;
-  catBags: string;
+  catFruit: string;
   catFavorites: string;
   favorites: string;
   noFavoritesTitle: string;
@@ -241,7 +241,7 @@ export const translations: Record<Language, TranslationDict> = {
     navMenu: "เมนูอร่อย",
     navRecipes: "สูตรอาหารเช้า",
     navBestSellers: "สินค้าขายดี",
-    navBags: "ถุงล้านนา",
+    navFruit: "ผลไม้สด",
     navAdmin: "ผู้ดูแลระบบ",
     navMap: "แผนที่ร้าน",
     navProfile: "โปรไฟล์",
@@ -265,19 +265,19 @@ export const translations: Record<Language, TranslationDict> = {
     catDonuts: "ปาท่องโก๋และขนมปัง",
     catBeverages: "เครื่องดื่มอุ่นๆ/เย็น",
     catDesserts: "ของหวานแสนอร่อย",
-    catBags: "ถุงผ้าล้านนา",
+    catFruit: "ผลไม้สด",
     catFavorites: "รายการโปรด",
     favorites: "รายการโปรด",
     noFavoritesTitle: "ยังไม่มีรายการโปรด",
     noFavoritesDesc: "กดไอคอนหัวใจ ❤️ บนเมนูเพื่อบันทึกสินค้าที่คุณชื่นชอบไว้ที่นี่",
     orderDelivered: "รับสินค้าสำเร็จ",
     activeOrderBadge: "กำลังดำเนินการ",
-    searchPlaceholder: "ค้นหาเมนูน้ำเต้าหู้ ปาท่องโก๋ ถุงล้านนา...",
+    searchPlaceholder: "ค้นหาน้ำเต้าหู้ ปาท่องโก๋ ผลไม้สด...",
     recentSearches: "ค้นหาล่าสุด",
     clearSearch: "ล้างการค้นหา",
     searchResults: "ผลการค้นหา",
     noSearchResults: "ไม่พบเมนูที่ค้นหา",
-    tryOtherKeywords: "ลองค้นหาด้วยคำอื่น เช่น น้ำเต้าหู้, ปาท่องโก๋, ถุงผ้า",
+    tryOtherKeywords: "ลองค้นหาด้วยคำอื่น เช่น น้ำเต้าหู้, ปาท่องโก๋, กล้วยหอม, มะละกอ",
     editHeroImage: "เปลี่ยนภาพหน้าปก",
     heroImageModalTitle: "แก้ไขภาพหน้าปก (Hero Wall Image)",
     chooseHeroImage: "เลือกรูปภาพหน้าปกใหม่",
@@ -386,7 +386,7 @@ export const translations: Record<Language, TranslationDict> = {
     tapToOrder: "กดปุ่มเพื่อสั่งซื้อได้ง่ายๆ",
     easySteps: "สั่งง่ายๆ เพียง 3 ขั้นตอน",
     step1: "1. เลือกของอร่อย",
-    step1Desc: "กดเลือกน้ำเต้าหู้ ปาท่องโก๋ หรือถุงล้านนาที่ต้องการ",
+    step1Desc: "กดเลือกน้ำเต้าหู้ ปาท่องโก๋ หรือผลไม้สดที่ต้องการ",
     step2: "2. เลือกแก้วของตัวเอง (ถ้ามี)",
     step2Desc: "ติ๊กถูกเพื่อรับส่วนลด 2 บาททันทีเมื่อนำแก้วมาเอง",
     step3: "3. จ่ายเงินและรับของ",
@@ -452,7 +452,7 @@ export const translations: Record<Language, TranslationDict> = {
     navMenu: "Menu",
     navRecipes: "Recipes",
     navBestSellers: "Best Sellers",
-    navBags: "Lanna Bags",
+    navFruit: "Fruit",
     navAdmin: "Admin Panel",
     navMap: "Shop Map",
     navProfile: "Profile",
@@ -476,19 +476,19 @@ export const translations: Record<Language, TranslationDict> = {
     catDonuts: "Chinese Donuts & Bread",
     catBeverages: "Beverages",
     catDesserts: "Desserts",
-    catBags: "Lanna Bags",
+    catFruit: "Fruit",
     catFavorites: "Favorites",
     favorites: "Favorites",
     noFavoritesTitle: "No favorites yet",
     noFavoritesDesc: "Tap the heart icon ❤️ on any menu item to save your favorite dishes here.",
     orderDelivered: "Completed",
     activeOrderBadge: "In Progress",
-    searchPlaceholder: "Search soy milk, patongko, bags...",
+    searchPlaceholder: "Search soy milk, patongko, fruit...",
     recentSearches: "Recent Searches",
     clearSearch: "Clear search",
     searchResults: "Search Results",
     noSearchResults: "No items found",
-    tryOtherKeywords: "Try searching other terms like soy milk, patongko, bags",
+    tryOtherKeywords: "Try searching other terms like soy milk, patongko, banana, papaya",
     editHeroImage: "Edit Cover Image",
     heroImageModalTitle: "Edit Hero Wall Image",
     chooseHeroImage: "Select New Cover Image",
@@ -597,7 +597,7 @@ export const translations: Record<Language, TranslationDict> = {
     tapToOrder: "Tap buttons to order easily!",
     easySteps: "Easy Order in 3 Steps",
     step1: "1. Choose Delicious Food",
-    step1Desc: "Tap to select soy milk, patongko, or traditional bags.",
+    step1Desc: "Tap to select soy milk, patongko, or fresh fruit.",
     step2: "2. Bring Your Cup (Optional)",
     step2Desc: "Check the box to get 2 Baht discount for bringing your own cup.",
     step3: "3. Pay & Collect",

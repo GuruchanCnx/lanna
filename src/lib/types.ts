@@ -7,7 +7,7 @@ export type Category =
   | 'toast' 
   | 'sauces' 
   | 'toppings' 
-  | 'bags'
+  | 'fruit'
   | 'donuts'
   | 'beverages'
   | 'desserts';

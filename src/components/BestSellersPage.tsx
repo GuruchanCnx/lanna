@@ -346,10 +346,12 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                       <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className={`font-black text-rose-600 dark:text-rose-400 tabular-nums ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
-                            {lang === 'th' ? 'แตะเลือกเครื่อง (+฿5/อย่าง)' : 'Tap toppings (+฿5 each)'}
+                            {lang === 'th'
+                              ? 'เลือก 1 อย่างหรือคละ (+฿5 เหมา)'
+                              : 'Pick 1 or mix (+฿5 flat)'}
                             {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
-                              ? ` · +฿${toppingsSurcharge}`
-                              : ` · ${lang === 'th' ? 'คละ +฿5' : 'Mix +฿5'}`}
+                              ? ` · ${bevOptions.selectedToppings.length}`
+                              : ''}
                           </span>
                           <button
                             type="button"
@@ -401,12 +403,7 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                                 <span className="truncate">
                                   {lang === 'th' ? choice.nameTh : choice.nameEn}
                                 </span>
-                                <span className={`font-mono text-[10px] font-black tabular-nums shrink-0 flex items-center gap-0.5 ${
-                                  isPicked ? 'text-white' : 'text-rose-500'
-                                }`}>
-                                  +฿{choice.price}
-                                  {isPicked && <Check className="w-3 h-3 shrink-0" />}
-                                </span>
+                                {isPicked && <Check className="w-3.5 h-3.5 shrink-0" />}
                               </button>
                             );
                           })}

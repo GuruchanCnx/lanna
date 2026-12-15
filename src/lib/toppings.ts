@@ -8,7 +8,8 @@ export interface ToppingChoice {
   price: number;
 }
 
-export const DEFAULT_MIX_TOPPING_PRICE = 5;
+export const FLAT_TOPPINGS_PRICE = 5;
+export const DEFAULT_MIX_TOPPING_PRICE = FLAT_TOPPINGS_PRICE;
 
 export const TOPPING_CHOICES: ToppingChoice[] = [
   { id: 'topping-1', nameTh: 'แมงลัก', nameEn: 'Basil Seeds', price: 5 },
@@ -25,13 +26,7 @@ export function calculateToppingsSurcharge(
   options?: Pick<NonNullable<CartItem['options']>, 'toppings' | 'selectedToppings'>
 ): number {
   if (!options || options.toppings !== 'with') return 0;
-  if (!options.selectedToppings || options.selectedToppings.length === 0) {
-    return DEFAULT_MIX_TOPPING_PRICE;
-  }
-  return options.selectedToppings.reduce((sum, id) => {
-    const found = TOPPING_CHOICES.find((choice) => choice.id === id);
-    return sum + (found ? found.price : DEFAULT_MIX_TOPPING_PRICE);
-  }, 0);
+  return FLAT_TOPPINGS_PRICE;
 }
 
 export function getBeverageUnitPrice(
@@ -51,12 +46,12 @@ export function formatSelectedToppings(
   includePrices = false
 ): string {
   if (!selectedIds || selectedIds.length === 0) return '';
-  return selectedIds
+  const labels = selectedIds
     .map((id) => {
       const found = TOPPING_CHOICES.find((choice) => choice.id === id);
       if (!found) return id;
-      const label = lang === 'th' ? found.nameTh : found.nameEn;
-      return includePrices ? `${label} (+฿${found.price})` : label;
+      return lang === 'th' ? found.nameTh : found.nameEn;
     })
     .join(', ');
+  return includePrices ? `${labels} (+฿${FLAT_TOPPINGS_PRICE})` : labels;
 }

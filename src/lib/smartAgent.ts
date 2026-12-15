@@ -119,15 +119,15 @@ export function getSmartCartPairings(
   const hasSnack = cart.some((c) =>
     ['snacks', 'toast', 'sauces'].includes(c.product.category)
   );
-  const hasBag = cart.some((c) => c.product.category === 'bags');
+  const hasFruit = cart.some((c) => c.product.category === 'fruit');
 
   const candidateIds: string[] = [];
   if (hasDrink && !hasSnack) {
     candidateIds.push('snack-1', 'sauce-2', 'toast-1');
   } else if (hasSnack && !hasDrink) {
     candidateIds.push('soymilk-1', 'soymilk-4', 'ginger-3');
-  } else if (!hasBag) {
-    candidateIds.push('sauce-2', 'bag-1', 'soymilk-2');
+  } else if (!hasFruit) {
+    candidateIds.push('fruit-1', 'sauce-2', 'soymilk-2');
   } else {
     candidateIds.push('snack-1', 'soymilk-2');
   }
@@ -328,7 +328,7 @@ export function resolveSmartSearchIntent(
       matchedIds: new Set(
         products
           .filter((p) =>
-            ['soymilk', 'ginger', 'snacks', 'toppings', 'bags'].includes(p.category)
+            ['soymilk', 'ginger', 'snacks', 'toppings', 'fruit'].includes(p.category)
           )
           .map((p) => p.id)
       ),
@@ -495,8 +495,8 @@ export function getLoyaltyBasketOpportunity(
     },
     {
       pts: 200,
-      th: 'ถุงผ้าเก็บความเย็นล้านนาฟรี',
-      en: 'Free Lanna Thermal Cooler Bag',
+      th: 'ชุดอาหารเช้าวันชัย & ผลไม้สดฟรี',
+      en: 'Free Wanchai Breakfast & Fresh Fruit Set',
     },
   ];
 

@@ -46,6 +46,7 @@ const POS_CATEGORIES: { id: string; labelTh: string; labelEn: string; icon: stri
   { id: 'ginger', labelTh: 'น้ำขิง', labelEn: 'Ginger', icon: '🫚' },
   { id: 'toast', labelTh: 'ปังปิ้ง', labelEn: 'Toast', icon: '🍞' },
   { id: 'sauces', labelTh: 'สังขยา/ซอส', labelEn: 'Sauces', icon: '🍯' },
+  { id: 'fruit', labelTh: 'ผลไม้สด', labelEn: 'Fruit', icon: '🍌' },
 ];
 
 export const AdminPosDialPad: React.FC<AdminPosDialPadProps> = ({
@@ -531,8 +532,10 @@ export const AdminPosDialPad: React.FC<AdminPosDialPadProps> = ({
               <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black text-rose-600 dark:text-rose-400 tabular-nums">
-                    {lang === 'th' ? 'แตะเลือกเครื่องที่ใส่ (+฿5/อย่าง)' : 'Tap toppings (+฿5 each)'}
-                    {` · +฿${posPresetToppingsSurcharge}`}
+                    {lang === 'th'
+                      ? 'เลือก 1 อย่างหรือคละ (+฿5 เหมาต่อแก้ว)'
+                      : 'Pick 1 or mix (+฿5 flat per cup)'}
+                    {selectedToppings.length > 0 ? ` · ${selectedToppings.length}` : ''}
                   </span>
                   <button
                     type="button"
@@ -575,12 +578,7 @@ export const AdminPosDialPad: React.FC<AdminPosDialPadProps> = ({
                         }`}
                       >
                         <span className="truncate">{lang === 'th' ? c.nameTh : c.nameEn}</span>
-                        <span className={`font-mono text-[11px] font-black tabular-nums shrink-0 flex items-center gap-0.5 ${
-                          picked ? 'text-white' : 'text-rose-500'
-                        }`}>
-                          +฿{c.price}
-                          {picked && <Check className="w-3.5 h-3.5 shrink-0" />}
-                        </span>
+                        {picked && <Check className="w-3.5 h-3.5 shrink-0" />}
                       </button>
                     );
                   })}

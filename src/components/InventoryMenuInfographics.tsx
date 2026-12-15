@@ -44,7 +44,7 @@ const CATEGORY_LABELS: Record<string, { th: string; en: string; color: string }>
   toast: { th: 'ปังปิ้ง', en: 'Toast', color: '#eab308' },
   toppings: { th: 'ท็อปปิ้ง', en: 'Toppings', color: '#a855f7' },
   sauces: { th: 'ซอสจิ้ม', en: 'Sauces', color: '#14b8a6' },
-  bags: { th: 'ถุงล้านนา', en: 'Lanna Bags', color: '#f43f5e' },
+  fruit: { th: 'ผลไม้สด', en: 'Fruit', color: '#f43f5e' },
 };
 
 export const InventoryMenuInfographics: React.FC<InventoryMenuInfographicsProps> = ({
