@@ -358,17 +358,29 @@ function App() {
     }
   }, [orderToast]);
 
-  // Poll for updates if there are active (non-completed) orders
+  // Visibility-aware polling for active orders (pauses when tab is hidden)
   useEffect(() => {
     if (!currentUser) return;
-    const hasActiveOrders = userOrders.some(o => o.status !== 'completed');
+    const hasActiveOrders = userOrders.some((o) => o.status !== 'completed');
     if (!hasActiveOrders) return;
 
     const interval = setInterval(() => {
-      fetchUserOrders();
+      if (document.visibilityState === 'visible') {
+        fetchUserOrders();
+      }
     }, 3000);
 
-    return () => clearInterval(interval);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchUserOrders();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [currentUser, userOrders, fetchUserOrders]);
 
   const handleToggleFavorite = (productId: string, e?: React.MouseEvent) => {
@@ -484,7 +496,7 @@ function App() {
     triggerHaptic('medium');
     const isBeverageItem =
       liveProduct.isBeverage ||
-      ['beverages', 'soymilk', 'milk', 'drinks'].includes(liveProduct.category);
+      ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(liveProduct.category);
     const rawOpt = selectedBevOptions[liveProduct.id] || {
       temperature: 'hot' as const,
       toppings: 'none' as const,
@@ -822,7 +834,7 @@ function App() {
         addedAny = true;
         const isBeverageItem =
           liveProduct.isBeverage ||
-          ['beverages', 'soymilk', 'milk', 'drinks'].includes(liveProduct.category);
+          ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(liveProduct.category);
         const resolvedOptions = isBeverageItem
           ? options || { temperature: 'hot', toppings: 'none' }
           : undefined;
@@ -894,18 +906,23 @@ function App() {
     }, 100);
   };
 
-  // Semantic Natural-Language & Dietary Intent Search + Substring Search
+  // Semantic Natural-Language & Dietary Intent Search + Substring Search (Memoized)
   const query = searchQuery.trim().toLowerCase();
-  const searchIntent = resolveSmartSearchIntent(searchQuery, products);
-  const searchedProducts = products.filter((p) => {
-    if (!query) return true;
-    if (searchIntent?.matchedIds.has(p.id)) return true;
-    const matchNameTh = p.nameTh?.toLowerCase().includes(query);
-    const matchNameEn = p.nameEn?.toLowerCase().includes(query);
-    const matchDescTh = p.descriptionTh?.toLowerCase().includes(query);
-    const matchDescEn = p.descriptionEn?.toLowerCase().includes(query);
-    return matchNameTh || matchNameEn || matchDescTh || matchDescEn;
-  });
+  const searchIntent = useMemo(
+    () => resolveSmartSearchIntent(searchQuery, products),
+    [searchQuery, products]
+  );
+  const searchedProducts = useMemo(() => {
+    if (!query) return products;
+    return products.filter((p) => {
+      if (searchIntent?.matchedIds.has(p.id)) return true;
+      const matchNameTh = p.nameTh?.toLowerCase().includes(query);
+      const matchNameEn = p.nameEn?.toLowerCase().includes(query);
+      const matchDescTh = p.descriptionTh?.toLowerCase().includes(query);
+      const matchDescEn = p.descriptionEn?.toLowerCase().includes(query);
+      return matchNameTh || matchNameEn || matchDescTh || matchDescEn;
+    });
+  }, [products, query, searchIntent]);
 
   const MENU_CATEGORIES: { id: Category; labelKey: keyof typeof t; icon: string; color: string; badgeColor: string }[] = [
     { id: 'snacks', labelKey: 'catSnacks', icon: '🥢', color: 'bg-amber-500 text-white border-amber-500 ring-2 ring-amber-500/30', badgeColor: 'text-amber-600 bg-amber-50 dark:bg-amber-950/40 border-amber-500/20' },
@@ -1449,14 +1466,27 @@ function App() {
         
         {/* SIMPLE MODE HEADER GUIDE (For seniors & kids) */}
         {isSimple && (
-          <div className="mb-6 p-4 liquid-glass-card border-2 border-amber-500/70 rounded-3xl text-slate-800 dark:text-amber-200">
+          <div className="mb-6 p-4 sm:p-5 liquid-glass-card border-2 border-amber-500/80 rounded-3xl text-slate-800 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Accessibility className="w-7 h-7 text-amber-500 animate-bounce" />
+              <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md">
+                <Accessibility className="w-7 h-7" />
+              </div>
               <div>
-                <h4 className="font-extrabold text-base">{t.seniorMode}</h4>
-                <p className="text-xs font-bold opacity-90 mt-0.5">{t.tapToOrder}</p>
+                <h4 className="font-black text-base sm:text-lg">{t.seniorMode}</h4>
+                <p className="text-xs sm:text-sm font-bold opacity-90 mt-0.5">
+                  {lang === 'th'
+                    ? 'ปุ่มใหญ่ อ่านง่าย เลือกร้อน/เย็น และกด "ใส่เครื่อง" ได้ทันที'
+                    : 'Large high-contrast buttons. Tap any menu, pick Hot/Cold & With Toppings, then Add!'}
+                </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => handleSimpleModeChange(false)}
+              className="min-h-[44px] px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {t.normalMode}
+            </button>
           </div>
         )}
 
@@ -1538,6 +1568,66 @@ function App() {
                     {lang === 'th' ? 'เมนูขายดียอดนิยม' : 'Best Sellers'}
                   </button>
                 </div>
+              </div>
+            </section>
+
+            {/* ELDER & KID 1-TAP EASY CATEGORY LAUNCHER + EASY MODE SWITCH */}
+            <section
+              aria-label={lang === 'th' ? 'ทางลัดสั่งด่วนสำหรับทุกคนในครอบครัว' : 'Quick Family & Elder Order Launcher'}
+              className="liquid-glass-card rounded-3xl p-4 sm:p-5 space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className={`font-black text-slate-900 dark:text-white tracking-tight ${isSimple ? 'text-xl' : 'text-base sm:text-lg'}`}>
+                    {lang === 'th' ? 'เลือกสั่งง่ายๆ ใน 1 แตะ (ปุ่มใหญ่สำหรับผู้สูงอายุ & เด็ก)' : 'Quick 1-Tap Categories (Easy for Elders & Kids)'}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {lang === 'th'
+                      ? 'แตะหมวดหมู่ที่ต้องการเพื่อเปิดรายการทันที พร้อมปุ่มเลือกร้อน/เย็น และ "ใส่เครื่อง" ชัดเจน'
+                      : 'Tap any category below to jump straight to items with clear Hot/Cold and With Toppings buttons.'}
+                  </p>
+                </div>
+
+                {!isSimple && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      handleSimpleModeChange(true);
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-sm shadow-amber-500/20 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Accessibility className="w-4 h-4" />
+                    <span>{lang === 'th' ? 'เปิดโหมดปุ่มใหญ่ (ผู้สูงอายุ/เด็ก)' : 'Turn On Big-Button Easy Mode'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                {[
+                  { id: 'snacks' as const, icon: '🥢', th: 'ปาท่องโก๋', en: 'Pa Thong Ko' },
+                  { id: 'soymilk' as const, icon: '🥛', th: 'น้ำเต้าหู้', en: 'Soy Milk' },
+                  { id: 'milk' as const, icon: '🍶', th: 'นมสด', en: 'Fresh Milk' },
+                  { id: 'drinks' as const, icon: '🧋', th: 'ชา & กาแฟ', en: 'Tea & Coffee' },
+                  { id: 'ginger' as const, icon: '🫚', th: 'น้ำขิงเต้าฮวย', en: 'Ginger & Tofu' },
+                  { id: 'toast' as const, icon: '🍞', th: 'ปังปิ้ง', en: 'Toast' },
+                ].map((tile) => (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setMenuFilter(tile.id);
+                      selectTab('menu');
+                    }}
+                    className={`${isSimple ? 'min-h-[82px] text-base' : 'min-h-[68px] text-xs sm:text-sm'} p-3 rounded-2xl bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-800 border-2 border-slate-200/80 dark:border-slate-800 hover:border-rose-400 font-black text-slate-900 dark:text-white flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer shadow-2xs`}
+                  >
+                    <span className={isSimple ? 'text-2xl' : 'text-xl'} role="img" aria-hidden="true">
+                      {tile.icon}
+                    </span>
+                    <span className="truncate max-w-full">{lang === 'th' ? tile.th : tile.en}</span>
+                  </button>
+                ))}
               </div>
             </section>
 
@@ -1921,20 +2011,62 @@ function App() {
               </div>
             ) : (
               <>
-                {/* Category Dropdown Selection (Replacing Horizontal Sliding Menu) */}
-                <div id="category-dropdown-container" className="pt-1 pb-1">
-                  <CategoryDropdown
-                    activeCategory={menuFilter}
-                    onSelectCategory={(catId) => {
-                      triggerHaptic('light');
-                      setMenuFilter(catId as 'all' | 'favorites' | Category);
-                    }}
-                    searchedProducts={searchedProducts}
-                    favoritesCount={favorites.length}
-                    categories={MENU_CATEGORIES}
-                    lang={lang}
-                    isSimple={isSimple}
-                  />
+                {/* Quick Big Category Tiles (Ultra-clear 1-tap category switcher, expanded in Easy Mode) */}
+                <div className="space-y-3">
+                  <div className={`grid gap-2 ${isSimple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5' : 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-10'}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        setMenuFilter('all');
+                      }}
+                      className={`${isSimple ? 'min-h-[54px] text-sm px-3' : 'min-h-[42px] text-xs px-2.5'} py-2 rounded-2xl font-black border flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                        menuFilter === 'all'
+                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-rose-300'
+                      }`}
+                    >
+                      <span>✨</span>
+                      <span className="truncate">{lang === 'th' ? 'ทั้งหมด' : 'All'}</span>
+                    </button>
+                    {MENU_CATEGORIES.map((catItem) => {
+                      const isSel = menuFilter === catItem.id;
+                      return (
+                        <button
+                          key={catItem.id}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('light');
+                            setMenuFilter(catItem.id);
+                          }}
+                          className={`${isSimple ? 'min-h-[54px] text-sm px-3' : 'min-h-[42px] text-xs px-2.5'} py-2 rounded-2xl font-black border flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                            isSel
+                              ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-rose-300'
+                          }`}
+                        >
+                          <span>{catItem.icon}</span>
+                          <span className="truncate">{t[catItem.labelKey] as string}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Category Dropdown Selection */}
+                  <div id="category-dropdown-container" className="pt-1 pb-1">
+                    <CategoryDropdown
+                      activeCategory={menuFilter}
+                      onSelectCategory={(catId) => {
+                        triggerHaptic('light');
+                        setMenuFilter(catId as 'all' | 'favorites' | Category);
+                      }}
+                      searchedProducts={searchedProducts}
+                      favoritesCount={favorites.length}
+                      categories={MENU_CATEGORIES}
+                      lang={lang}
+                      isSimple={isSimple}
+                    />
+                  </div>
                 </div>
 
                 {/* Agentic Smart Concierge Card */}
@@ -2697,7 +2829,7 @@ function App() {
 
       </main>
 
-      {/* FLOATING CART BUTTON (DESKTOP lg+ ONLY) */}
+      {/* FLOATING CART BUTTON (DESKTOP lg+ OR EASY MODE ALL DEVICES) */}
       {cart.length > 0 && (
         <button
           type="button"
@@ -2705,7 +2837,11 @@ function App() {
             triggerHaptic('light');
             setIsCartOpen(true);
           }}
-          className="fixed bottom-6 right-6 z-40 hidden lg:flex items-center gap-3 bg-rose-500 hover:bg-rose-600 text-white px-5 py-3.5 rounded-full shadow-2xl transition-all hover:scale-105 active:scale-95 animate-fade-in cursor-pointer border border-white/25 tabular-nums"
+          className={`fixed right-4 sm:right-6 z-40 items-center gap-3 bg-rose-500 hover:bg-rose-600 text-white rounded-full shadow-2xl transition-all hover:scale-105 active:scale-95 animate-fade-in cursor-pointer border-2 border-white/40 tabular-nums ${
+            isSimple
+              ? 'bottom-24 lg:bottom-6 flex px-5 py-4 text-base font-black'
+              : 'bottom-6 hidden lg:flex px-5 py-3.5 text-sm font-black'
+          }`}
           title={lang === 'th' ? "ดูตะกร้าสินค้า" : "View Cart"}
         >
           <div className="relative">
@@ -2714,14 +2850,16 @@ function App() {
               {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </div>
-          <span className="text-sm font-black">
-            ฿{cart.reduce((sum, item) => sum + (item.product.price - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}
+          <span>
+            {isSimple
+              ? `${lang === 'th' ? 'ดูตะกร้า & สั่งซื้อ' : 'Checkout'} · ฿${cart.reduce((sum, item) => sum + (item.product.price - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`
+              : `฿${cart.reduce((sum, item) => sum + (item.product.price - (item.vesselDiscount ? 2 : 0)) * item.quantity, 0)}`}
           </span>
         </button>
       )}
 
       {/* FLOATING BACK TO TOP BUTTON */}
-      <BackToTopButton lang={lang} hasFloatingCart={cart.length > 0} />
+      <BackToTopButton lang={lang} hasFloatingCart={cart.length > 0} isSimple={isSimple} />
 
       {/* ONE-HANDED LIQUID GLASS BOTTOM PRIMARY NAVIGATION DOCK (< lg) */}
       <nav

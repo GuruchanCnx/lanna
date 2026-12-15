@@ -102,14 +102,25 @@ export const KitchenDisplaySystem: React.FC<KitchenDisplaySystemProps> = ({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Real-time 3-second auto-refresh polling loop for incoming orders
+  // Real-time 3-second auto-refresh polling loop (visibility-aware)
   useEffect(() => {
     if (!autoRefresh) return;
     const pollId = window.setInterval(async () => {
+      if (document.visibilityState === 'hidden') return;
       await onRefreshOrders();
       setLastSyncedAt(new Date());
     }, 3000);
-    return () => window.clearInterval(pollId);
+    const onVisible = async () => {
+      if (document.visibilityState === 'visible') {
+        await onRefreshOrders();
+        setLastSyncedAt(new Date());
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(pollId);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [autoRefresh, onRefreshOrders]);
 
   // Instant update timestamp when fs-data-updated fires

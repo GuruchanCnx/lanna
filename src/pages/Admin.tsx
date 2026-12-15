@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Database, RefreshCw, Layers, Terminal, LayoutGrid, Plus, Edit2, Trash2, 
   ShieldAlert, CheckCircle, Play, AlertCircle, Trash, Code,
-  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp, ChefHat
+  QrCode, MapPin, Sparkles, Package, AlertTriangle, RotateCcw, ClipboardList, Minus, TrendingUp, ChefHat, Calculator
 } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 import { db } from '../lib/firebaseMock';
@@ -16,6 +16,7 @@ import { getAgenticStockInsights, getMerchantDemandForecast } from '../lib/smart
 import { InventoryMenuInfographics } from '../components/InventoryMenuInfographics';
 import { InventoryInsightD3 } from '../components/InventoryInsightD3';
 import { KitchenDisplaySystem } from '../components/KitchenDisplaySystem';
+import { AdminPosDialPad } from '../components/AdminPosDialPad';
 
 interface AdminProps {
   lang: Language;
@@ -26,7 +27,7 @@ interface AdminProps {
 
 export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest, onRefreshProducts }) => {
   const t = translations[lang];
-  const [activeTab, setActiveTab] = useState<'inventory' | 'insight' | 'kds' | 'orders' | 'migration'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'pos' | 'insight' | 'kds' | 'orders' | 'migration'>('inventory');
   
   // Inventory & Stock State
   const [products, setProducts] = useState<Product[]>([]);
@@ -88,9 +89,11 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     };
     window.addEventListener('fs-data-updated', handleDataUpdated);
     
-    // Set up polling for firestore logs and live stock/orders sync
+    // Set up visibility-aware polling for firestore logs
     const interval = setInterval(() => {
-      setFirestoreLogs(db.getFirestoreLogs());
+      if (document.visibilityState === 'visible') {
+        setFirestoreLogs(db.getFirestoreLogs());
+      }
     }, 1500);
     return () => {
       clearInterval(interval);
@@ -108,10 +111,10 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [deletingId]);
 
-  const selectAdminTab = (tab: 'inventory' | 'insight' | 'kds' | 'orders' | 'migration') => {
+  const selectAdminTab = (tab: 'inventory' | 'pos' | 'insight' | 'kds' | 'orders' | 'migration') => {
     triggerHaptic('light');
     setActiveTab(tab);
-    if (tab === 'orders' || tab === 'kds') {
+    if (tab === 'orders' || tab === 'kds' || tab === 'pos') {
       fetchOrders();
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -341,6 +344,24 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
     return { total, out, low, healthy };
   }, [products]);
 
+  const filteredProducts = useMemo(() => {
+    const q = search.toLowerCase();
+    return products.filter((p) => {
+      const matchSearch =
+        !q ||
+        p.nameTh.toLowerCase().includes(q) ||
+        p.nameEn.toLowerCase().includes(q);
+      const matchCat = catFilter === 'all' || p.category === catFilter;
+      const matchStock =
+        stockFilter === 'all'
+          ? true
+          : stockFilter === 'out'
+          ? p.stock <= 0
+          : p.stock > 0 && p.stock <= 15;
+      return matchSearch && matchCat && matchStock;
+    });
+  }, [products, search, catFilter, stockFilter]);
+
   // Auth Gate
   if (!currentUser || !currentUser.isAdmin) {
     return (
@@ -366,19 +387,6 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
       </div>
     );
   }
-
-  const filteredProducts = products.filter(p => {
-    const matchSearch = p.nameTh.toLowerCase().includes(search.toLowerCase()) || 
-                        p.nameEn.toLowerCase().includes(search.toLowerCase());
-    const matchCat = catFilter === 'all' || p.category === catFilter;
-    const matchStock =
-      stockFilter === 'all'
-        ? true
-        : stockFilter === 'out'
-        ? p.stock <= 0
-        : p.stock > 0 && p.stock <= 15;
-    return matchSearch && matchCat && matchStock;
-  });
 
   return (
     <div className="space-y-6 w-full min-w-0 max-w-6xl mx-auto pb-12 overflow-x-clip">
@@ -421,6 +429,18 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
             >
               <LayoutGrid className="w-4 h-4" />
               <span>{t.inventoryTitle}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => selectAdminTab('pos')}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-black text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'pos'
+                  ? 'bg-rose-500 text-white shadow-sm'
+                  : 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
+              }`}
+            >
+              <Calculator className="w-4 h-4" />
+              <span>{lang === 'th' ? 'POS ปุ่มใหญ่หน้าร้าน' : 'Walk-In POS'}</span>
             </button>
             <button
               type="button"
@@ -1000,6 +1020,19 @@ export const Admin: React.FC<AdminProps> = ({ lang, currentUser, onLoginRequest,
           orders={orders}
           lang={lang}
           onRestockSkus={handleRestockIngredientSkus}
+        />
+      )}
+
+      {/* WALK-IN POS DIAL PAD TAB */}
+      {activeTab === 'pos' && (
+        <AdminPosDialPad
+          products={products}
+          lang={lang}
+          onOrderCreated={async () => {
+            await Promise.all([fetchProducts(), fetchOrders()]);
+            onRefreshProducts();
+          }}
+          onOpenKds={() => selectAdminTab('kds')}
         />
       )}
 

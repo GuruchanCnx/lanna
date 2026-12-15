@@ -41,7 +41,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onOptionChange,
 }) => {
   const t = translations[lang];
-  const isDrink = product.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(product.category);
+  const isDrink =
+    product.isBeverage ||
+    ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(product.category);
   const remainingStock = Math.max(0, product.stock - inCartQty);
   const isOutOfStock = product.stock <= 0;
   const isMaxedInCart = product.stock > 0 && remainingStock <= 0;
@@ -143,91 +145,99 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
 
           {product.descriptionTh && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed line-clamp-2">
+            <p className={`text-slate-500 dark:text-slate-400 mt-1 leading-relaxed line-clamp-2 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
               {lang === 'th' ? product.descriptionTh : product.descriptionEn}
             </p>
           )}
         </div>
 
-        {/* Customization options for beverages */}
-        {isDrink && !isSimple && onOptionChange && (
-          <div className="bg-slate-50/75 dark:bg-slate-950/60 p-2.5 rounded-2xl space-y-2 border border-slate-200/60 dark:border-white/10">
+        {/* Prominent Customization Options for All Beverages (Visible in Normal & Simple Mode) */}
+        {isDrink && onOptionChange && (
+          <div className="bg-slate-50/90 dark:bg-slate-950/75 p-3 rounded-2xl space-y-2.5 border border-slate-200/80 dark:border-white/15">
             {/* Temperature Switch */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Temp</span>
-              <div className="flex bg-white/90 dark:bg-slate-900/90 p-0.5 rounded-lg border border-slate-200/70 dark:border-slate-800">
+            <div className="space-y-1">
+              <span className={`block font-extrabold text-slate-500 dark:text-slate-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                {lang === 'th' ? '1. เลือกร้อน / เย็น' : '1. Temperature'}
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
+                  aria-pressed={bevOptions.temperature === 'hot'}
                   onClick={() => {
                     triggerHaptic('light');
                     onOptionChange(product.id, 'temperature', 'hot');
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
+                  className={`${isSimple ? 'min-h-[46px] text-sm' : 'min-h-[38px] text-xs'} px-3 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                     bevOptions.temperature === 'hot'
-                      ? 'bg-rose-500 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                      ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-300'
                   }`}
                 >
-                  {t.hot}
+                  🔥 {t.hot}
                 </button>
                 <button
                   type="button"
+                  aria-pressed={bevOptions.temperature === 'cold'}
                   onClick={() => {
                     triggerHaptic('light');
                     onOptionChange(product.id, 'temperature', 'cold');
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
+                  className={`${isSimple ? 'min-h-[46px] text-sm' : 'min-h-[38px] text-xs'} px-3 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                     bevOptions.temperature === 'cold'
-                      ? 'bg-rose-500 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                      ? 'bg-sky-500 text-white border-sky-500 shadow-sm'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-300'
                   }`}
                 >
-                  {t.cold}
+                  🧊 {t.cold}
                 </button>
               </div>
             </div>
 
-            {/* Toppings Switch */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Toppings</span>
-              <div className="flex bg-white/90 dark:bg-slate-900/90 p-0.5 rounded-lg border border-slate-200/70 dark:border-slate-800">
+            {/* Toppings Switch (High-visibility With Toppings button) */}
+            <div className="space-y-1">
+              <span className={`block font-extrabold text-slate-500 dark:text-slate-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                {lang === 'th' ? '2. ใส่เครื่อง / ท็อปปิ้ง' : '2. Toppings'}
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
+                  aria-pressed={bevOptions.toppings === 'none'}
                   onClick={() => {
                     triggerHaptic('light');
                     onOptionChange(product.id, 'toppings', 'none');
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
+                  className={`${isSimple ? 'min-h-[46px] text-sm' : 'min-h-[38px] text-xs'} px-2.5 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                     bevOptions.toppings === 'none'
-                      ? 'bg-rose-500 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                   }`}
                 >
                   {t.noToppings}
                 </button>
                 <button
                   type="button"
+                  aria-pressed={bevOptions.toppings === 'with'}
                   onClick={() => {
                     triggerHaptic('light');
                     onOptionChange(product.id, 'toppings', 'with');
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all cursor-pointer ${
+                  className={`${isSimple ? 'min-h-[46px] text-sm' : 'min-h-[38px] text-xs'} px-2.5 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                     bevOptions.toppings === 'with'
-                      ? 'bg-rose-500 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                      ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20'
+                      : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 border-rose-300 dark:border-rose-700/70 hover:bg-rose-100 dark:hover:bg-rose-950/50'
                   }`}
                 >
-                  {t.withToppings}
+                  ✨ {t.withToppings}
                 </button>
               </div>
             </div>
 
             {/* Clickable Toppings Selector Grid (shown when 'with' is selected) */}
             {bevOptions.toppings === 'with' && (
-              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
+              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
-                    {lang === 'th' ? 'เลือกเครื่องที่ต้องการ' : 'Pick your toppings'}
+                  <span className={`font-black text-rose-600 dark:text-rose-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                    {lang === 'th' ? 'แตะเลือกเครื่องที่ต้องการ' : 'Tap to pick toppings'}
                     {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
                       ? ` (${bevOptions.selectedToppings.length})`
                       : ''}
@@ -247,7 +257,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         );
                       }
                     }}
-                    className="text-[10px] font-extrabold text-slate-500 hover:text-rose-500 dark:text-slate-400 cursor-pointer"
+                    className={`${isSimple ? 'text-xs' : 'text-[11px]'} font-extrabold text-slate-600 hover:text-rose-500 dark:text-slate-300 cursor-pointer underline underline-offset-2`}
                   >
                     {(bevOptions.selectedToppings?.length || 0) === TOPPING_CHOICES.length
                       ? lang === 'th'
@@ -275,16 +285,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                             : [...currentSelected, choice.id];
                           onOptionChange(product.id, 'selectedToppings', next);
                         }}
-                        className={`min-h-[32px] px-2 py-1 rounded-xl text-[10px] font-bold border flex items-center justify-between gap-1 transition-all cursor-pointer text-left ${
+                        className={`${isSimple ? 'min-h-[44px] text-xs px-2.5' : 'min-h-[36px] text-[11px] px-2'} py-1.5 rounded-xl font-bold border flex items-center justify-between gap-1 transition-all cursor-pointer text-left ${
                           isPicked
                             ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
-                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-rose-300'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200/90 dark:border-slate-700 hover:border-rose-300'
                         }`}
                       >
                         <span className="truncate">
                           {lang === 'th' ? choice.nameTh : choice.nameEn}
                         </span>
-                        {isPicked && <Check className="w-3 h-3 shrink-0" />}
+                        {isPicked && <Check className="w-3.5 h-3.5 shrink-0" />}
                       </button>
                     );
                   })}

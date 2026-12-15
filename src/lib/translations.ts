@@ -249,8 +249,8 @@ export const translations: Record<Language, TranslationDict> = {
     // Theme & Modes
     lightMode: "โหมดสว่าง",
     darkMode: "โหมดมืด",
-    seniorMode: "โหมดเข้าใจง่าย (สำหรับผู้สูงวัยและเด็ก)",
-    normalMode: "โหมดปกติ",
+    seniorMode: "โหมดใช้ง่าย (ผู้สูงอายุ/เด็ก)",
+    normalMode: "ปิดโหมดใช้ง่าย",
     languageLabel: "English",
     
     // Categories
@@ -460,8 +460,8 @@ export const translations: Record<Language, TranslationDict> = {
     // Theme & Modes
     lightMode: "Light Mode",
     darkMode: "Dark Mode",
-    seniorMode: "Simple Mode (For Seniors & Kids)",
-    normalMode: "Normal Mode",
+    seniorMode: "Easy Mode (Elders & Kids)",
+    normalMode: "Exit Easy Mode",
     languageLabel: "ไทย",
     
     // Categories

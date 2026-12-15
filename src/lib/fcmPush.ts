@@ -13,8 +13,33 @@ import { Language } from './translations';
 const FCM_ENABLED_KEY = 'fs_fcm_push_enabled';
 const FCM_TOKEN_KEY = 'fs_fcm_token';
 const FCM_NOTIFIED_READY_KEY = 'fs_fcm_notified_ready_ids';
+const FCM_VAPID_STORAGE_KEY = 'fs_fcm_vapid_key';
 
 export type PushPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
+
+export function getResolvedFcmVapidKey(): string {
+  try {
+    const stored = localStorage.getItem(FCM_VAPID_STORAGE_KEY)?.trim();
+    if (stored) return stored;
+  } catch {
+    // ignore storage errors
+  }
+  const envKey = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
+  return envKey?.trim() || '';
+}
+
+export function saveOptionalFcmVapidKey(key: string): void {
+  try {
+    const trimmed = key.trim();
+    if (trimmed) {
+      localStorage.setItem(FCM_VAPID_STORAGE_KEY, trimmed);
+    } else {
+      localStorage.removeItem(FCM_VAPID_STORAGE_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
 
 export function getPushPermissionState(): PushPermissionState {
   if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -108,7 +133,8 @@ export interface FcmEnableResult {
 
 /**
  * Requests notification permission, registers the FCM Service Worker, obtains an FCM Web Push
- * token (when VAPID key is configured, with device SW subscription fallback), and saves it.
+ * token (if a VAPID key is provided, otherwise seamlessly activates Service Worker lock-screen push),
+ * and saves the subscription with zero manual config required.
  */
 export async function enableOrderPushNotifications(): Promise<FcmEnableResult> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -134,15 +160,15 @@ export async function enableOrderPushNotifications(): Promise<FcmEnableResult> {
 
   try {
     const messaging = await getFirebaseMessagingInstance();
-    const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
-    if (messaging && registration && vapidKey && vapidKey.trim()) {
+    const vapidKey = getResolvedFcmVapidKey();
+    if (messaging && registration && vapidKey) {
       resolvedToken = await getToken(messaging, {
-        vapidKey: vapidKey.trim(),
+        vapidKey,
         serviceWorkerRegistration: registration,
       });
     }
-  } catch (err) {
-    console.warn('FCM getToken fallback to Service Worker push registration:', err);
+  } catch {
+    // Cleanly settle on built-in Service Worker Web Push channel below
   }
 
   if (!resolvedToken) {

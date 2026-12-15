@@ -11,6 +11,11 @@ import {
 import { 
   isSoundNotificationEnabled, setSoundNotificationEnabled, playOrderReadyChime 
 } from '../lib/audioNotification';
+import {
+  getResolvedFcmVapidKey,
+  saveOptionalFcmVapidKey,
+  isFcmPushEnabled,
+} from '../lib/fcmPush';
 
 interface StoreSettingsModalProps {
   isOpen: boolean;
@@ -38,12 +43,14 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   const [settings, setSettings] = useState<StoreSettings>(getStoreSettings());
   const [soundEnabled, setSoundEnabled] = useState(isSoundNotificationEnabled());
   const [soundPlayed, setSoundPlayed] = useState(false);
+  const [vapidKeyInput, setVapidKeyInput] = useState(() => getResolvedFcmVapidKey());
   const [successSaved, setSuccessSaved] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setSettings(getStoreSettings());
     setSoundEnabled(isSoundNotificationEnabled());
+    setVapidKeyInput(getResolvedFcmVapidKey());
     setSuccessSaved(false);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -68,6 +75,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
     };
     setSettings(cleaned);
     saveStoreSettings(cleaned);
+    saveOptionalFcmVapidKey(vapidKeyInput);
     setSuccessSaved(true);
     setTimeout(() => {
       setSuccessSaved(false);
@@ -490,6 +498,34 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     <Volume2 className="w-3.5 h-3.5" />
                     <span>{soundPlayed ? (lang === 'th' ? 'กำลังเล่นเสียง...' : 'Playing...') : (lang === 'th' ? 'กดฟังเสียง' : 'Play Test Chime')}</span>
                   </button>
+                </div>
+
+                {/* Lock-Screen Web Push Info + Optional VAPID Key */}
+                <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-slate-800 dark:text-white">
+                      {lang === 'th'
+                        ? 'แจ้งเตือนหน้าจอล็อกมือถือ (ทำงานอัตโนมัติ)'
+                        : 'Mobile Lock-Screen Push Alerts (Auto-Configured)'}
+                    </span>
+                    <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                      {isFcmPushEnabled()
+                        ? lang === 'th' ? 'เปิดใช้งานแล้ว' : 'Active'
+                        : lang === 'th' ? 'พร้อมใช้งานทันที' : 'Plug & Play Ready'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {lang === 'th'
+                      ? 'ระบบแจ้งเตือนหน้าจอล็อกผ่าน Service Worker ใช้งานได้ทันทีโดยไม่ต้องกรอกคีย์ (ช่องคีย์ VAPID ด้านล่างเสริมไว้เฉพาะกรณีเชื่อมเซิร์ฟเวอร์ยิง Push ภายนอกในอนาคต)'
+                      : 'Lock-screen order alerts work out of the box via Service Worker without any key. Only paste a Firebase Cloud Messaging Web Push VAPID key below if connecting an external push server later.'}
+                  </p>
+                  <input
+                    type="text"
+                    value={vapidKeyInput}
+                    onChange={(e) => setVapidKeyInput(e.target.value)}
+                    placeholder={lang === 'th' ? 'ไม่จำเป็นต้องกรอก (Optional Web Push VAPID Key)' : 'Optional — Web Push VAPID Public Key'}
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-slate-800 dark:text-white outline-none focus:border-rose-400"
+                  />
                 </div>
               </div>
             </div>

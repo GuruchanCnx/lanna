@@ -135,7 +135,9 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
         {filteredProducts.map((p) => {
           const meta = bestSellerMeta[p.id];
           const isFav = favorites.includes(p.id);
-          const isBeverage = p.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(p.category);
+          const isBeverage =
+            p.isBeverage ||
+            ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(p.category);
           const bevOptions = selectedBevOptions[p.id] || { temperature: 'hot', toppings: 'none' };
           const inCartQty = cart
             .filter((item) => item.product.id === p.id)
@@ -246,87 +248,95 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                     {lang === 'th' ? p.nameTh : p.nameEn}
                   </h3>
 
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                  <p className={`text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed ${isSimple ? 'text-sm' : 'text-xs'}`}>
                     {lang === 'th' ? p.descriptionTh : p.descriptionEn}
                   </p>
                 </div>
 
-                {/* Beverage Customization Options */}
+                {/* Prominent Beverage Customization Options */}
                 {isBeverage && (
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
-                    <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                      <span>{lang === 'th' ? 'ระดับอุณหภูมิ' : 'Temperature'}:</span>
-                      <div className="flex gap-1">
+                  <div className="bg-slate-50/90 dark:bg-slate-950/75 p-3 rounded-2xl border border-slate-200/80 dark:border-white/15 space-y-2.5">
+                    <div className="space-y-1">
+                      <span className={`block font-extrabold text-slate-500 dark:text-slate-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                        {lang === 'th' ? '1. เลือกร้อน / เย็น' : '1. Temperature'}
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
+                          aria-pressed={bevOptions.temperature === 'hot'}
                           onClick={() => {
                             triggerHaptic('light');
                             onSelectOption(p.id, 'temperature', 'hot');
                           }}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                          className={`${isSimple ? 'min-h-[44px] text-sm' : 'min-h-[38px] text-xs'} px-2.5 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                             bevOptions.temperature === 'hot'
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                              ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-300'
                           }`}
                         >
-                          {lang === 'th' ? 'ร้อน' : 'Hot'}
+                          🔥 {lang === 'th' ? 'ร้อน' : 'Hot'}
                         </button>
                         <button
                           type="button"
+                          aria-pressed={bevOptions.temperature === 'cold'}
                           onClick={() => {
                             triggerHaptic('light');
                             onSelectOption(p.id, 'temperature', 'cold');
                           }}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                          className={`${isSimple ? 'min-h-[44px] text-sm' : 'min-h-[38px] text-xs'} px-2.5 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                             bevOptions.temperature === 'cold'
-                              ? 'bg-sky-500 text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                              ? 'bg-sky-500 text-white border-sky-500 shadow-sm'
+                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-300'
                           }`}
                         >
-                          {lang === 'th' ? 'เย็น' : 'Cold'}
+                          🧊 {lang === 'th' ? 'เย็น' : 'Cold'}
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                      <span>{lang === 'th' ? 'ท็อปปิ้งธัญพืช' : 'Toppings'}:</span>
-                      <div className="flex gap-1">
+                    <div className="space-y-1">
+                      <span className={`block font-extrabold text-slate-500 dark:text-slate-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                        {lang === 'th' ? '2. ใส่เครื่อง / ท็อปปิ้ง' : '2. Toppings'}
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
+                          aria-pressed={bevOptions.toppings === 'none'}
                           onClick={() => {
                             triggerHaptic('light');
                             onSelectOption(p.id, 'toppings', 'none');
                           }}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                          className={`${isSimple ? 'min-h-[44px] text-sm' : 'min-h-[38px] text-xs'} px-2 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                             bevOptions.toppings === 'none'
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                           }`}
                         >
-                          {lang === 'th' ? 'ไม่ใส่เครื่อง' : 'No Toppings'}
+                          {lang === 'th' ? 'ไม่ใส่เครื่อง' : 'Plain'}
                         </button>
                         <button
                           type="button"
+                          aria-pressed={bevOptions.toppings === 'with'}
                           onClick={() => {
                             triggerHaptic('light');
                             onSelectOption(p.id, 'toppings', 'with');
                           }}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                          className={`${isSimple ? 'min-h-[44px] text-sm' : 'min-h-[38px] text-xs'} px-2 py-1.5 rounded-xl font-black transition-all cursor-pointer border whitespace-nowrap ${
                             bevOptions.toppings === 'with'
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800'
+                              ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20'
+                              : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 border-rose-300 dark:border-rose-700/70 hover:bg-rose-100 dark:hover:bg-rose-950/50'
                           }`}
                         >
-                          {lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings'}
+                          ✨ {lang === 'th' ? 'ใส่เครื่อง' : 'With Toppings'}
                         </button>
                       </div>
                     </div>
 
                     {bevOptions.toppings === 'with' && (
-                      <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+                      <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
-                            {lang === 'th' ? 'เลือกเครื่อง' : 'Pick toppings'}
+                          <span className={`font-black text-rose-600 dark:text-rose-400 ${isSimple ? 'text-xs' : 'text-[11px]'}`}>
+                            {lang === 'th' ? 'แตะเลือกเครื่อง' : 'Tap toppings'}
                             {bevOptions.selectedToppings && bevOptions.selectedToppings.length > 0
                               ? ` (${bevOptions.selectedToppings.length})`
                               : ''}
@@ -344,7 +354,7 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                                   : TOPPING_CHOICES.map((c) => c.id)
                               );
                             }}
-                            className="text-[10px] font-extrabold text-slate-500 hover:text-rose-500 dark:text-slate-400 cursor-pointer"
+                            className="text-[11px] font-extrabold text-slate-600 hover:text-rose-500 dark:text-slate-300 cursor-pointer underline underline-offset-2"
                           >
                             {(bevOptions.selectedToppings?.length || 0) === TOPPING_CHOICES.length
                               ? lang === 'th'
@@ -352,11 +362,11 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                                 : 'Clear'
                               : lang === 'th'
                               ? 'รวมทุกอย่าง'
-                              : 'All'}
+                              : 'Select All'}
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-1">
+                        <div className="grid grid-cols-2 gap-1.5">
                           {TOPPING_CHOICES.map((choice) => {
                             const selected = bevOptions.selectedToppings || [];
                             const isPicked = selected.includes(choice.id);
@@ -372,16 +382,16 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                                     : [...selected, choice.id];
                                   onSelectOption(p.id, 'selectedToppings', next);
                                 }}
-                                className={`min-h-[30px] px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center justify-between gap-1 transition-all cursor-pointer text-left ${
+                                className={`${isSimple ? 'min-h-[44px] text-xs px-2.5' : 'min-h-[36px] text-[11px] px-2'} py-1.5 rounded-xl font-bold border flex items-center justify-between gap-1 transition-all cursor-pointer text-left ${
                                   isPicked
                                     ? 'bg-rose-500 text-white border-rose-500'
-                                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-rose-300'
+                                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-300'
                                 }`}
                               >
                                 <span className="truncate">
                                   {lang === 'th' ? choice.nameTh : choice.nameEn}
                                 </span>
-                                {isPicked && <Check className="w-3 h-3 shrink-0" />}
+                                {isPicked && <Check className="w-3.5 h-3.5 shrink-0" />}
                               </button>
                             );
                           })}
@@ -405,7 +415,9 @@ export const BestSellersPage: React.FC<BestSellersPageProps> = ({
                       triggerHaptic('medium');
                       onAddToCart(p);
                     }}
-                    className={`w-full py-2.5 font-extrabold rounded-2xl text-xs transition-all flex items-center justify-center gap-1.5 ${
+                    className={`w-full font-extrabold rounded-2xl transition-all flex items-center justify-center gap-1.5 ${
+                      isSimple ? 'min-h-[50px] py-3.5 text-base' : 'min-h-[42px] py-2.5 text-xs'
+                    } ${
                       isOutOfStock || isMaxedInCart
                         ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                         : recentlyAddedIds[p.id]

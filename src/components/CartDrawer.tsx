@@ -114,9 +114,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const getProductTotalInCart = (productId: string) =>
     cart.filter((i) => i.product.id === productId).reduce((s, i) => s + i.quantity, 0);
 
-  // Calculate totals - count all beverages (soymilk, milk, drinks, beverages)
+  // Calculate totals - count all beverages (soymilk, milk, drinks, ginger, beverages)
   const beverageCount = cart.reduce((sum, item) => {
-    return item.product.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks'].includes(item.product.category) 
+    return item.product.isBeverage || ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(item.product.category) 
       ? sum + item.quantity 
       : sum;
   }, 0);
@@ -209,7 +209,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         vesselDiscount:
           bringVessel &&
           (item.product.isBeverage ||
-            ['beverages', 'soymilk', 'milk', 'drinks'].includes(item.product.category)),
+            ['beverages', 'soymilk', 'milk', 'drinks', 'ginger'].includes(item.product.category)),
         options: item.options,
       })),
       subtotal,

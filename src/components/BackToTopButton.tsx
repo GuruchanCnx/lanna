@@ -6,11 +6,13 @@ import { triggerHaptic } from '../lib/haptics';
 interface BackToTopButtonProps {
   lang: Language;
   hasFloatingCart?: boolean;
+  isSimple?: boolean;
 }
 
 export const BackToTopButton: React.FC<BackToTopButtonProps> = ({
   lang,
   hasFloatingCart = false,
+  isSimple = false,
 }) => {
   const [visible, setVisible] = useState(false);
 
@@ -43,9 +45,9 @@ export const BackToTopButton: React.FC<BackToTopButtonProps> = ({
       onClick={handleScrollTop}
       aria-label={lang === 'th' ? 'กลับขึ้นด้านบน' : 'Back to top'}
       title={lang === 'th' ? 'กลับขึ้นด้านบน' : 'Back to top'}
-      className={`fixed right-4 z-40 min-h-[44px] px-3.5 py-2.5 rounded-full liquid-glass-pill text-slate-800 dark:text-slate-100 hover:text-rose-600 dark:hover:text-rose-400 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-extrabold whitespace-nowrap bottom-24 ${
-        hasFloatingCart ? 'lg:bottom-24 lg:right-6' : 'lg:bottom-6 lg:right-6'
-      }`}
+      className={`fixed right-4 z-40 min-h-[44px] px-3.5 py-2.5 rounded-full liquid-glass-dock text-slate-800 dark:text-slate-100 hover:text-rose-600 dark:hover:text-rose-400 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-extrabold whitespace-nowrap ${
+        hasFloatingCart && isSimple ? 'bottom-40' : 'bottom-24'
+      } ${hasFloatingCart ? 'lg:bottom-24 lg:right-6' : 'lg:bottom-6 lg:right-6'}`}
     >
       <ArrowUp className="w-4 h-4 shrink-0" />
       <span className="hidden sm:inline">
